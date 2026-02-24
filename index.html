@@ -1,0 +1,3496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Spell Weaver</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cinzel+Decorative:wght@400;700&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; touch-action:none; }
+
+:root {
+  --bg: #07040F;
+  --deep: #0D0820;
+  --panel: #100D1E;
+  --gold: #FFD166;
+  --gold2: #FFA500;
+  --purple: #9B5DE5;
+  --cyan: #00F5FF;
+  --pink: #FF6BFF;
+  --green: #06D6A0;
+  --red: #FF4757;
+  --text: #EDE9FF;
+  --muted: #6B5F8A;
+}
+
+html, body {
+  width:100%; height:100%;
+  overflow:hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Cinzel', serif;
+}
+
+/* ── PHONE SHELL (now full-screen container) ── */
+#phone-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+/* (Phone decorations removed — full responsive layout) */
+
+/* ── BACKGROUND ── */
+#bg-canvas {
+  position:absolute; inset:0;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ── LAYOUT ── */
+#game {
+  position:relative;
+  width:100%; height:100%;
+  display:flex;
+  flex-direction:column;
+  z-index:1;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+}
+
+/* ── HUD ── */
+#hud {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:clamp(8px,2vh,16px) clamp(12px,4vw,28px) clamp(6px,1.5vh,10px);
+  background: linear-gradient(180deg, rgba(7,4,15,0.95) 0%, transparent 100%);
+  position:relative; z-index:10;
+}
+
+#pause-btn {
+  background: rgba(155,93,229,0.15);
+  border: 1.5px solid rgba(155,93,229,0.4);
+  border-radius: 50%;
+  width: clamp(30px,5vw,42px); height: clamp(30px,5vw,42px);
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(12px,2.5vw,18px);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+#pause-btn:hover { background: rgba(155,93,229,0.3); border-color: var(--purple); transform: scale(1.1); }
+#pause-btn:active { transform: scale(0.95); }
+
+/* Pause overlay */
+#pause-overlay {
+  position: absolute; inset: 0;
+  background: rgba(7,4,15,0.88);
+  z-index: 120;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 20px;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+  backdrop-filter: blur(10px);
+}
+#pause-overlay.show { opacity: 1; pointer-events: all; }
+
+#pause-icon {
+  font-size: 56px;
+  animation: pauseFloat 2s ease-in-out infinite;
+}
+@keyframes pauseFloat {
+  0%,100% { transform: translateY(-4px); }
+  50% { transform: translateY(4px); }
+}
+#pause-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 32px; font-weight: 700;
+  background: linear-gradient(135deg, var(--gold), var(--purple));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  letter-spacing: 3px;
+}
+#pause-sub {
+  font-size: 11px; color: var(--muted);
+  letter-spacing: 3px; text-transform: uppercase;
+  margin-top: -10px;
+}
+.pause-stat-row {
+  display: flex; gap: 24px; margin-top: 4px;
+}
+.pause-stat {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 20px;
+  text-align: center;
+  min-width: 90px;
+}
+.pause-stat-val {
+  font-size: 22px; font-weight: 700; color: var(--gold);
+  display: block; font-family: 'Cinzel', serif;
+}
+.pause-stat-label {
+  font-size: 9px; color: var(--muted);
+  letter-spacing: 2px; text-transform: uppercase;
+  margin-top: 3px; display: block;
+}
+.pause-divider {
+  width: 160px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+}
+#resume-btn {
+  width: clamp(160px,50vw,240px); padding: clamp(10px,2vh,15px);
+  background: linear-gradient(135deg, var(--purple), var(--pink));
+  border: none; border-radius: 12px;
+  color: #fff; font-family: 'Cinzel', serif;
+  font-size: 14px; font-weight: 700;
+  cursor: pointer; letter-spacing: 1px;
+  box-shadow: 0 4px 20px rgba(155,93,229,0.4);
+  transition: all 0.2s;
+}
+#resume-btn:hover { filter: brightness(1.1); transform: translateY(-2px); }
+#resume-btn:active { transform: translateY(0); }
+#restart-pause-btn {
+  width: clamp(160px,50vw,240px); padding: clamp(9px,1.8vh,13px);
+  background: transparent;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  color: var(--muted); font-family: 'Cinzel', serif;
+  font-size: 12px; cursor: pointer; letter-spacing: 1px;
+  transition: all 0.2s;
+}
+#restart-pause-btn:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+
+#quit-pause-btn {
+  width: clamp(160px,50vw,240px); padding: clamp(9px,1.8vh,13px);
+  background: transparent;
+  border: 1.5px solid rgba(255,71,87,0.3);
+  border-radius: 12px;
+  color: rgba(255,71,87,0.6); font-family: 'Cinzel', serif;
+  font-size: 12px; cursor: pointer; letter-spacing: 1px;
+  transition: all 0.2s;
+}
+#quit-pause-btn:hover { border-color: var(--red); color: var(--red); background: rgba(255,71,87,0.08); }
+
+#game-title {
+  font-family:'Cinzel Decorative', serif;
+  font-size:clamp(13px,3.5vw,20px);
+  font-weight:700;
+  background: linear-gradient(135deg, var(--gold), var(--pink));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-clip:text;
+  letter-spacing:1px;
+}
+
+.hud-stat {
+  display:flex; flex-direction:column; align-items:center;
+  font-size:clamp(7px,1.5vw,10px); color:var(--muted); letter-spacing:2px; text-transform:uppercase;
+}
+.hud-val {
+  font-size:clamp(14px,3vw,22px); font-weight:700; color:var(--gold);
+  line-height:1.1;
+}
+
+/* ── BATTLE SCENE ── */
+#scene {
+  position:relative;
+  flex:1;
+  overflow:hidden;
+  min-height:0;
+}
+
+/* Enemy */
+#enemy-wrap {
+  position:absolute;
+  top:clamp(4%,6%,10%);
+  right:8%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  z-index:5;
+  transition: transform 0.3s;
+}
+
+#enemy-sprite {
+  font-size:clamp(52px,10vw,80px);
+  filter: drop-shadow(0 0 20px rgba(155,93,229,0.8));
+  animation: enemyFloat 3s ease-in-out infinite;
+  cursor:default;
+}
+@keyframes enemyFloat {
+  0%,100% { transform:translateY(0) rotate(-2deg); }
+  50% { transform:translateY(-12px) rotate(2deg); }
+}
+
+.hp-wrap {
+  width:120px; margin-top:6px;
+}
+.hp-label {
+  font-size:8px; color:var(--muted); letter-spacing:2px;
+  text-align:center; margin-bottom:3px;
+}
+.hp-track {
+  height:7px; background:rgba(255,255,255,0.1);
+  border-radius:4px; overflow:hidden;
+  border:1px solid rgba(155,93,229,0.3);
+}
+.hp-fill {
+  height:100%;
+  background: linear-gradient(90deg, var(--purple), var(--pink));
+  border-radius:4px;
+  transition: width 0.5s cubic-bezier(0.25,1,0.5,1);
+  box-shadow: 0 0 8px var(--pink);
+}
+#enemy-name {
+  font-size:11px; color:var(--purple);
+  letter-spacing:2px; margin-top:4px;
+  text-shadow: 0 0 10px var(--purple);
+}
+
+/* Player */
+#player-wrap {
+  position:absolute;
+  bottom:clamp(30%,38%,42%);
+  left:8%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  z-index:5;
+}
+#player-sprite {
+  font-size:clamp(40px,8vw,60px);
+  filter: drop-shadow(0 0 16px rgba(0,245,255,0.6));
+  animation: playerBob 2s ease-in-out infinite;
+}
+@keyframes playerBob {
+  0%,100% { transform:translateY(0); }
+  50% { transform:translateY(-6px); }
+}
+#player-hp-wrap { width:80px; margin-top:4px; }
+.player-hp-fill {
+  background: linear-gradient(90deg, var(--green), var(--cyan)) !important;
+  box-shadow: 0 0 6px var(--cyan) !important;
+}
+
+/* Ground */
+#ground {
+  position:fixed;
+  bottom:0; left:0; right:0;
+  height:37%;
+  background: linear-gradient(180deg, #1A0F2E 0%, #0D0820 60%, #07040F 100%);
+  border-top: 1px solid rgba(155,93,229,0.2);
+  z-index:2;
+}
+
+/* Rune circles on ground */
+#rune-ground {
+  position:absolute;
+  bottom:36%; left:50%;
+  transform:translateX(-50%);
+  width:200px; height:30px;
+  background: radial-gradient(ellipse, rgba(155,93,229,0.15) 0%, transparent 70%);
+  z-index:3;
+  border-radius:50%;
+}
+
+/* Spell projectile */
+.spell-bolt {
+  position:absolute;
+  font-size:28px;
+  z-index:20;
+  pointer-events:none;
+  filter: drop-shadow(0 0 12px var(--cyan));
+}
+
+/* Damage number */
+.dmg-num {
+  position:absolute;
+  font-family:'Cinzel',serif;
+  font-size:22px;
+  font-weight:700;
+  pointer-events:none;
+  z-index:30;
+  text-shadow: 0 0 10px currentColor;
+  animation: dmgRise 0.9s ease-out forwards;
+}
+@keyframes dmgRise {
+  0% { opacity:1; transform:translate(-50%,-50%) scale(0.5); }
+  40% { opacity:1; transform:translate(-50%,-120%) scale(1.2); }
+  100% { opacity:0; transform:translate(-50%,-200%) scale(0.8); }
+}
+
+/* Hit flash */
+.hit-flash {
+  animation: enemyHit 0.35s ease;
+}
+@keyframes enemyHit {
+  0%,100% { filter: drop-shadow(0 0 20px rgba(155,93,229,0.8)); }
+  40% { filter: drop-shadow(0 0 30px rgba(255,107,255,1)) brightness(2); }
+}
+
+/* Word display above circle */
+#word-display {
+  position:absolute;
+  bottom:calc(36% + 10px);
+  left:50%;
+  transform:translateX(-50%);
+  z-index:15;
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  pointer-events:none;
+}
+
+#current-word {
+  font-family:'Cinzel Decorative',serif;
+  font-size:clamp(16px,4vw,22px);
+  font-weight:700;
+  letter-spacing:4px;
+  min-height:28px;
+  background: linear-gradient(135deg, var(--gold), var(--cyan));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-clip:text;
+  text-shadow:none;
+  transition: all 0.2s;
+}
+
+#word-status {
+  font-size:10px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  min-height:14px;
+  transition: color 0.2s;
+}
+
+/* ── CIRCLE CONTROLLER ── */
+/* Shuffle button */
+#shuffle-btn {
+  position: absolute;
+  top: 18px;
+  right: 12px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(155,93,229,0.5);
+  background: radial-gradient(circle at 35% 35%, #2A1F4E, #160D2E);
+  color: var(--gold);
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  box-shadow: 0 0 12px rgba(155,93,229,0.3), inset 0 1px 0 rgba(255,255,255,0.08);
+  transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+}
+#shuffle-btn:hover {
+  border-color: var(--gold);
+  box-shadow: 0 0 18px rgba(255,209,102,0.4);
+  transform: scale(1.1);
+}
+#shuffle-btn:active { transform: scale(0.93); }
+#shuffle-btn.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+  font-size: 14px;
+  font-family: 'Cinzel', serif;
+  font-weight: 700;
+  color: var(--muted);
+  border-color: rgba(155,93,229,0.2);
+}
+#shuffle-icon {
+  display: inline-block;
+  transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1);
+}
+#shuffle-btn.spinning #shuffle-icon {
+  animation: spinOnce 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+@keyframes spinOnce {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* Node shuffle animation */
+@keyframes nodeShuffleOut {
+  0%   { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  50%  { opacity:0; transform:translate(-50%,-50%) scale(0.3) rotate(180deg); }
+  100% { opacity:0; transform:translate(-50%,-50%) scale(0.3); }
+}
+@keyframes nodeShuffleIn {
+  0%   { opacity:0; transform:translate(-50%,-50%) scale(0.3) rotate(-180deg); }
+  100% { opacity:1; transform:translate(-50%,-50%) scale(1) rotate(0deg); }
+}
+.node-shuffle-out { animation: nodeShuffleOut 0.25s ease-in forwards; }
+.node-shuffle-in  { animation: nodeShuffleIn  0.35s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+
+#circle-area {
+  position:absolute;
+  bottom:0; left:0; right:0;
+  height:36%;
+  z-index:10;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+#wheel-wrap {
+  position:relative;
+  width:min(220px, 55vw);
+  height:min(220px, 55vw);
+  flex-shrink:0;
+}
+
+/* SVG for drag lines */
+#wheel-svg {
+  position:absolute;
+  inset:0;
+  width:100%; height:100%;
+  pointer-events:none;
+  z-index:2;
+}
+
+/* Letter nodes */
+.letter-node {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  z-index:5;
+  cursor:pointer;
+}
+
+.letter-bubble {
+  width:clamp(48px,12vw,58px);
+  height:clamp(48px,12vw,58px);
+  border-radius:50%;
+  background: radial-gradient(circle at 35% 35%, #2A1F4E, #160D2E);
+  border:2px solid rgba(155,93,229,0.5);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family:'Cinzel Decorative',serif;
+  font-size:clamp(18px,4.5vw,24px);
+  font-weight:700;
+  color:var(--text);
+  box-shadow: 0 0 0 0 transparent, inset 0 1px 0 rgba(255,255,255,0.1);
+  transition: all 0.15s cubic-bezier(0.34,1.56,0.64,1);
+  user-select:none;
+  position:relative;
+  overflow:hidden;
+}
+
+.letter-bubble::before {
+  content:'';
+  position:absolute;
+  inset:0; border-radius:50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.12), transparent 60%);
+}
+
+.letter-node:hover .letter-bubble {
+  transform:scale(1.1);
+  border-color:var(--gold);
+  box-shadow: 0 0 16px rgba(255,209,102,0.4);
+}
+
+.letter-node.active .letter-bubble {
+  transform:scale(1.15);
+  background: radial-gradient(circle at 35% 35%, #3D2070, #1F1050);
+  border-color:var(--cyan);
+  box-shadow: 0 0 20px rgba(0,245,255,0.6), inset 0 0 10px rgba(0,245,255,0.1);
+  color:var(--cyan);
+}
+
+.letter-node.used .letter-bubble {
+  border-color:var(--gold);
+  background: radial-gradient(circle at 35% 35%, #3D2A0A, #1F1200);
+  color:var(--gold);
+  box-shadow: 0 0 14px rgba(255,209,102,0.5);
+}
+
+.letter-node.cursed .letter-bubble {
+  border-color: rgba(191,0,255,0.6);
+  background: radial-gradient(circle at 35% 35%, #1A0028, #0D0018);
+  color: rgba(150,100,180,0.45);
+  box-shadow: 0 0 12px rgba(191,0,255,0.3), inset 0 0 8px rgba(191,0,255,0.15);
+  pointer-events: none;
+  position: relative;
+}
+.letter-node.cursed .letter-bubble::after {
+  content: '✕';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: rgba(191,0,255,0.5);
+  font-family: sans-serif;
+}
+
+@keyframes curseFlash {
+  0%   { box-shadow: 0 0 0px rgba(191,0,255,0); border-color: rgba(191,0,255,0.2); }
+  30%  { box-shadow: 0 0 30px rgba(191,0,255,1), 0 0 60px rgba(255,0,255,0.6); border-color: #BF00FF; }
+  100% { box-shadow: 0 0 12px rgba(191,0,255,0.3); border-color: rgba(191,0,255,0.6); }
+}
+.letter-node.cursed .letter-bubble {
+  animation: curseFlash 0.6s ease-out forwards;
+}
+
+/* Connection lines */
+.drag-line {
+  stroke:var(--cyan);
+  stroke-width:2.5;
+  stroke-linecap:round;
+  opacity:0.7;
+  filter:drop-shadow(0 0 4px var(--cyan));
+}
+.preview-line {
+  stroke:var(--gold);
+  stroke-width:1.5;
+  stroke-linecap:round;
+  stroke-dasharray:5 3;
+  opacity:0.5;
+  filter:drop-shadow(0 0 3px var(--gold));
+}
+
+/* Particle burst */
+.rune-particle {
+  position:absolute;
+  pointer-events:none;
+  z-index:25;
+  font-size:16px;
+  animation: particleBurst var(--dur) ease-out forwards;
+}
+@keyframes particleBurst {
+  0% { transform:translate(0,0) scale(1); opacity:1; }
+  100% { transform:translate(var(--tx),var(--ty)) scale(0); opacity:0; }
+}
+
+/* ── SPELL BANK ── */
+#spell-bank {
+  position:absolute;
+  bottom:calc(36% + 60px);
+  right:10px;
+  z-index:10;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  align-items:flex-end;
+}
+
+.spell-badge {
+  background:rgba(155,93,229,0.15);
+  border:1px solid rgba(155,93,229,0.3);
+  border-radius:8px;
+  padding:3px 8px;
+  font-size:9px;
+  color:var(--purple);
+  letter-spacing:1px;
+}
+
+/* ── STAGE BANNER ── */
+/* Scene dim overlay */
+#scene-dim {
+  position:absolute;
+  inset:0;
+  background: rgba(0,0,0,0);
+  z-index:49;
+  pointer-events:none;
+  transition: background 0.4s ease;
+}
+#scene-dim.show {
+  background: rgba(0,0,0,0.65);
+}
+
+#stage-banner {
+  position:absolute;
+  top:35%;
+  left:50%;
+  transform:translate(-50%,-50%) scale(0);
+  z-index:50;
+  text-align:center;
+  pointer-events:none;
+  transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
+  opacity:0;
+  width: 90%;
+}
+#stage-banner.show {
+  transform:translate(-50%,-50%) scale(1);
+  opacity:1;
+}
+#stage-banner-text {
+  font-family:'Cinzel Decorative',serif;
+  font-size:clamp(24px,6vw,40px);
+  font-weight:700;
+  background:linear-gradient(135deg,var(--gold),var(--pink),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  text-shadow:none;
+  white-space:nowrap;
+}
+#stage-sub {
+  font-size:12px; color:var(--muted);
+  letter-spacing:3px; text-transform:uppercase;
+  margin-top:6px;
+}
+
+/* ── VALID FLASH ── */
+#valid-flash {
+  position:fixed;inset:0;
+  pointer-events:none;
+  z-index:40;
+  opacity:0;
+  transition:opacity 0.1s;
+}
+
+/* ── MODAL ── */
+#modal {
+  position:absolute;inset:0;
+  background:rgba(7,4,15,0.92);
+  display:flex;align-items:center;justify-content:center;
+  z-index:100;
+  backdrop-filter:blur(10px);
+  opacity:0;pointer-events:none;
+  transition:opacity 0.4s;
+}
+#modal.show { opacity:1;pointer-events:all; }
+#modal-box {
+  background:var(--panel);
+  border:1px solid rgba(155,93,229,0.4);
+  border-radius:20px;
+  padding:32px 28px;
+  text-align:center;
+  width:min(320px,88vw);
+  transform:scale(0.8);
+  transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow: 0 0 40px rgba(155,93,229,0.3);
+}
+#modal.show #modal-box { transform:scale(1); }
+#modal-icon { font-size:52px; margin-bottom:10px; }
+#modal-title {
+  font-family:'Cinzel Decorative',serif;
+  font-size:24px;font-weight:700;
+  background:linear-gradient(135deg,var(--gold),var(--pink));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:8px;
+}
+#modal-desc { font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:20px; }
+#modal-btn {
+  width:100%;padding:12px;border:none;border-radius:12px;
+  background:linear-gradient(135deg,var(--purple),var(--pink));
+  color:#fff;font-family:'Cinzel',serif;font-size:14px;font-weight:700;
+  cursor:pointer;letter-spacing:1px;
+  box-shadow:0 4px 20px rgba(155,93,229,0.4);
+  transition:all 0.2s;
+}
+#modal-btn:hover { filter:brightness(1.1);transform:translateY(-1px); }
+#modal-btn:active { transform:translateY(0); }
+
+#modal-home-btn {
+  width: 100%; padding: 11px; margin-top: 6px;
+  background: transparent;
+  border: 1.5px solid rgba(255,71,87,0.3);
+  border-radius: 12px;
+  color: rgba(255,71,87,0.6);
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+#modal-home-btn:hover { border-color: var(--red); color: var(--red); background: rgba(255,71,87,0.08); }
+
+/* ── HOME SCREEN ── */
+#home-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 30%, #1E0845 0%, #07040F 70%);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  padding: clamp(24px,5vh,60px) clamp(16px,5vw,40px);
+  gap: 0;
+  overflow-y: auto;
+}
+#home-screen.hide {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1.05);
+}
+
+/* Floating orbs behind title */
+.home-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  pointer-events: none;
+  animation: orbDrift var(--d) ease-in-out infinite alternate;
+}
+@keyframes orbDrift {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(var(--tx), var(--ty)) scale(1.15); }
+}
+
+#home-logo-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 30px;
+  margin-bottom: 10px;
+}
+
+#home-emblem {
+  font-size: clamp(52px,12vw,88px);
+  filter: drop-shadow(0 0 30px rgba(155,93,229,0.9)) drop-shadow(0 0 60px rgba(255,107,255,0.5));
+  animation: emblemPulse 3s ease-in-out infinite;
+  margin-bottom: 16px;
+}
+@keyframes emblemPulse {
+  0%,100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 30px rgba(155,93,229,0.9)) drop-shadow(0 0 60px rgba(255,107,255,0.5)); }
+  50% { transform: translateY(-10px) scale(1.05); filter: drop-shadow(0 0 50px rgba(155,93,229,1)) drop-shadow(0 0 90px rgba(0,245,255,0.6)); }
+}
+
+#home-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(20px,5vw,36px);
+  font-weight: 700;
+  letter-spacing: 3px;
+  background: linear-gradient(135deg, #FFD166, #FF6BFF, #00F5FF);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  text-align: center;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+
+#home-subtitle {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-bottom: 40px;
+}
+
+/* Rune divider */
+.rune-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 36px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+.rune-divider::before, .rune-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(155,93,229,0.4), transparent);
+}
+
+/* Stage preview list */
+#stage-preview {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 40px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.stage-pip {
+  font-size: 22px;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(155,93,229,0.25);
+  display: flex; align-items: center; justify-content: center;
+  animation: pipFloat var(--d) ease-in-out infinite alternate;
+}
+.stage-pip.unlocked {
+  cursor: pointer;
+  border-color: rgba(255,209,102,0.5);
+  background: rgba(255,209,102,0.07);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.stage-pip.unlocked:hover {
+  transform: scale(1.18) translateY(-3px);
+  box-shadow: 0 0 16px rgba(255,209,102,0.5);
+  border-color: var(--gold);
+}
+.stage-pip.locked {
+  opacity: 0.35;
+  filter: grayscale(0.7);
+  cursor: default;
+}
+@keyframes pipFloat {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-5px); }
+}
+
+/* Play button */
+#play-btn {
+  width: 100%;
+  max-width: clamp(200px,60vw,300px);
+  padding: clamp(12px,2.5vh,18px) 0;
+  border: none;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #9B5DE5, #FF6BFF);
+  color: #fff;
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(14px,3vw,20px);
+  font-weight: 700;
+  letter-spacing: 2px;
+  cursor: pointer;
+  box-shadow: 0 0 30px rgba(155,93,229,0.5), 0 4px 20px rgba(0,0,0,0.4);
+  transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+#play-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+  border-radius: 16px;
+}
+#play-btn:hover  { transform: scale(1.04); box-shadow: 0 0 40px rgba(155,93,229,0.7), 0 8px 30px rgba(0,0,0,0.5); }
+#play-btn:active { transform: scale(0.97); }
+
+/* Shine sweep animation on play btn */
+#play-btn::after {
+  content: '';
+  position: absolute;
+  top: -50%; left: -75%;
+  width: 50%; height: 200%;
+  background: rgba(255,255,255,0.18);
+  transform: skewX(-20deg);
+  animation: btnShine 3s ease-in-out infinite;
+}
+@keyframes btnShine {
+  0%   { left: -75%; }
+  30%,100% { left: 150%; }
+}
+
+#home-version {
+  font-size: 9px;
+  color: rgba(107,95,138,0.5);
+  letter-spacing: 2px;
+  margin-top: 8px;
+}
+
+/* How to play hint */
+#home-hint {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-align: center;
+  line-height: 1.8;
+  max-width: 260px;
+  margin-bottom: 4px;
+}
+
+/* ── LEADERBOARD ── */
+#leaderboard-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 310;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: radial-gradient(ellipse at 50% 20%, #1A0535 0%, #07040F 70%);
+  padding: clamp(40px,8vh,80px) clamp(12px,4vw,28px) clamp(16px,4vh,28px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.55s ease;
+}
+#leaderboard-screen.show {
+  opacity: 1;
+  pointer-events: all;
+}
+
+#lb-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 20px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--gold), var(--pink));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+#lb-subtitle {
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+}
+
+#lb-list {
+  width: 100%;
+  max-width: clamp(280px,80vw,480px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 8px;
+}
+#lb-list::-webkit-scrollbar { width: 3px; }
+#lb-list::-webkit-scrollbar-thumb { background: rgba(155,93,229,0.4); border-radius: 2px; }
+
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  transition: all 0.2s;
+  animation: lbRowIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+.lb-row.new-entry {
+  border-color: var(--gold);
+  box-shadow: 0 0 14px rgba(255,209,102,0.25);
+}
+@keyframes lbRowIn {
+  from { opacity:0; transform:translateX(20px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+
+.lb-rank {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 14px;
+  font-weight: 700;
+  min-width: 28px;
+  text-align: center;
+}
+.lb-rank.gold   { color: #FFD700; }
+.lb-rank.silver { color: #C0C0C0; }
+.lb-rank.bronze { color: #CD7F32; }
+.lb-rank.other  { color: var(--muted); font-size: 11px; }
+
+.lb-info { flex: 1; }
+.lb-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.5px;
+}
+.lb-meta {
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  margin-top: 2px;
+}
+
+.lb-score {
+  font-family: 'Cinzel', serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gold);
+  min-width: 50px;
+  text-align: right;
+}
+
+.lb-empty {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 1px;
+  padding: 40px 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#lb-back-btn {
+  width: 100%;
+  max-width: clamp(200px,60vw,300px);
+  padding: 13px;
+  margin-top: 16px;
+  background: transparent;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+#lb-back-btn:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+
+/* Home leaderboard button */
+#home-lb-btn {
+  width: 100%;
+  max-width: clamp(200px,60vw,300px);
+  padding: 11px;
+  background: transparent;
+  border: 1.5px solid rgba(155,93,229,0.35);
+  border-radius: 12px;
+  color: var(--purple);
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+  margin-top: -8px;
+  margin-bottom: 4px;
+}
+#home-lb-btn:hover { border-color: var(--purple); background: rgba(155,93,229,0.08); color: var(--text); }
+
+/* Name input in modal */
+#name-input-wrap {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 12px;
+}
+#name-input-wrap.show { display: flex; }
+#player-name-input {
+  width: 100%;
+  max-width: 220px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1.5px solid rgba(155,93,229,0.4);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  text-align: center;
+  letter-spacing: 1px;
+  outline: none;
+  touch-action: auto;
+}
+#player-name-input:focus { border-color: var(--gold); }
+#save-score-btn {
+  padding: 9px 24px;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  border: none;
+  border-radius: 10px;
+  color: #111;
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+#save-score-btn:hover { filter: brightness(1.1); }
+
+
+
+/* ── PHOENIX BURN DOT ── */
+#burn-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 43;
+  opacity: 0;
+  transition: opacity 0.4s;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255,107,0,0.12) 0%, transparent 70%);
+}
+#burn-overlay.show { opacity: 1; }
+#burn-timer {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(12px,2.5vw,16px);
+  color: #FF6B00;
+  letter-spacing: 3px;
+  text-shadow: 0 0 16px #FF4400, 0 0 32px rgba(255,100,0,0.6);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  white-space: nowrap;
+}
+#burn-timer.show { opacity: 1; }
+
+@keyframes burnPulse {
+  0%,100% { text-shadow: 0 0 16px #FF4400, 0 0 32px rgba(255,100,0,0.6); }
+  50% { text-shadow: 0 0 30px #FF6600, 0 0 60px rgba(255,120,0,0.9); }
+}
+#burn-timer.show { animation: burnPulse 0.8s ease-in-out infinite; }
+/* ── FROST FREEZE ── */
+@keyframes freezeFlash {
+  0%   { box-shadow: 0 0 0px rgba(0,245,255,0); border-color: rgba(0,245,255,0.2); }
+  30%  { box-shadow: 0 0 30px rgba(0,245,255,1), 0 0 60px rgba(100,220,255,0.7); border-color: #00F5FF; }
+  100% { box-shadow: 0 0 12px rgba(0,245,255,0.4); border-color: rgba(0,245,255,0.6); }
+}
+.letter-node.frozen .letter-bubble {
+  border-color: rgba(0,245,255,0.7);
+  background: radial-gradient(circle at 35% 35%, #001A28, #000D18);
+  color: rgba(100,220,255,0.4);
+  box-shadow: 0 0 14px rgba(0,245,255,0.4), inset 0 0 10px rgba(0,245,255,0.1);
+  pointer-events: none;
+  animation: freezeFlash 0.6s ease-out forwards;
+}
+.letter-node.frozen .letter-bubble::after {
+  content: '❄';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: rgba(0,245,255,0.7);
+  font-family: sans-serif;
+}
+#freeze-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 44;
+  opacity: 0;
+  transition: opacity 0.4s;
+  background: radial-gradient(ellipse at 50% 100%, rgba(0,245,255,0.08) 0%, transparent 70%);
+}
+#freeze-overlay.show { opacity: 1; }
+#freeze-timer {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(14px,3vw,20px);
+  color: var(--cyan);
+  letter-spacing: 3px;
+  text-shadow: 0 0 20px var(--cyan), 0 0 40px rgba(0,245,255,0.5);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+#freeze-timer.show { opacity: 1; }
+/* ── BOSS STYLES ── */
+#boss-intro {
+  position:absolute; inset:0;
+  z-index:150;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  background: radial-gradient(ellipse at center, #2A003F 0%, #07040F 70%);
+  opacity:0; pointer-events:none;
+  transition: opacity 0.5s;
+}
+#boss-intro.show { opacity:1; pointer-events:all; }
+
+#boss-intro-emoji {
+  font-size:90px;
+  animation: bossFloat 1.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 30px #BF00FF) drop-shadow(0 0 60px #BF00FF);
+}
+@keyframes bossFloat {
+  0%,100% { transform:translateY(-8px) scale(1); }
+  50% { transform:translateY(8px) scale(1.05); }
+}
+#boss-intro-title {
+  font-family:'Cinzel Decorative',serif;
+  font-size:clamp(22px,6vw,48px);
+  font-weight:700;
+  margin-top:16px;
+  background: linear-gradient(135deg, #BF00FF, #FF00FF, #FF6BFF);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  letter-spacing:3px;
+  animation: bossGlow 1.5s ease-in-out infinite;
+}
+@keyframes bossGlow {
+  0%,100% { filter: drop-shadow(0 0 8px #BF00FF); }
+  50% { filter: drop-shadow(0 0 20px #FF00FF); }
+}
+#boss-intro-sub {
+  font-size:13px; color:#9B5DE5;
+  letter-spacing:4px; text-transform:uppercase;
+  margin-top:8px;
+}
+#boss-intro-hp {
+  margin-top:14px;
+  font-size:16px; color:#FF6BFF;
+  font-weight:700; letter-spacing:2px;
+}
+#boss-intro-bar {
+  width:200px; height:8px;
+  background:rgba(191,0,255,0.2);
+  border-radius:4px; overflow:hidden;
+  margin-top:8px; border:1px solid rgba(191,0,255,0.4);
+}
+#boss-intro-bar-fill {
+  height:100%; width:0;
+  background:linear-gradient(90deg,#BF00FF,#FF6BFF);
+  border-radius:4px;
+  box-shadow:0 0 10px #BF00FF;
+  transition:width 1.2s ease;
+}
+
+/* Boss enemy name pulsing */
+.boss-name-pulse {
+  animation: bossNamePulse 1s ease-in-out infinite !important;
+  color: #FF6BFF !important;
+  text-shadow: 0 0 15px #BF00FF, 0 0 30px #FF00FF !important;
+}
+@keyframes bossNamePulse {
+  0%,100% { opacity:1; }
+  50% { opacity:0.7; }
+}
+
+/* Boss screen shake */
+@keyframes bossHitShake {
+  0%   { transform: translate(-10px, -4px) rotate(-1deg); }
+  20%  { transform: translate(10px, 4px) rotate(1deg); }
+  40%  { transform: translate(-7px, 3px) rotate(-0.5deg); }
+  60%  { transform: translate(7px, -3px) rotate(0.5deg); }
+  80%  { transform: translate(-4px, 2px); }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes screenShake {
+  0%,100% { transform:translate(0,0); }
+  20% { transform:translate(-6px, 3px); }
+  40% { transform:translate(6px, -3px); }
+  60% { transform:translate(-4px, 4px); }
+  80% { transform:translate(4px, -2px); }
+}
+.boss-shake { animation: screenShake 0.5s ease; }
+
+/* Boss HP bar special color */
+.boss-hp { background: linear-gradient(90deg, #5B0080, #BF00FF, #FF6BFF) !important; box-shadow: 0 0 12px #BF00FF !important; }
+
+/* Boss warning flash */
+#boss-warning {
+  position:absolute; inset:0;
+  pointer-events:none; z-index:45;
+  opacity:0; border:4px solid #BF00FF;
+  box-shadow:inset 0 0 60px rgba(191,0,255,0.3);
+  animation:none;
+}
+#boss-warning.flash { animation:bossWarnFlash 0.4s ease; }
+@keyframes bossWarnFlash {
+  0%,100%{opacity:0;} 50%{opacity:1;}
+}
+
+/* Toast */
+#toast {
+  position:absolute;top:70px;left:50%;
+  transform:translateX(-50%) translateY(-10px);
+  background:rgba(16,13,30,0.95);
+  border:1px solid rgba(155,93,229,0.4);
+  border-radius:20px;padding:8px 18px;
+  font-size:12px;color:var(--text);
+  letter-spacing:1px;
+  z-index:60;opacity:0;
+  pointer-events:none;
+  transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  backdrop-filter:blur(8px);
+  white-space:nowrap;
+}
+#toast.show { opacity:1;transform:translateX(-50%) translateY(0); }
+
+/* ── RESPONSIVE BREAKPOINTS ── */
+@media (min-width: 768px) {
+  #scene { max-height: 55vh; }
+  #circle-area { padding: 16px 0 20px; }
+  #wheel-wrap { width: min(280px, 38vw) !important; height: min(280px, 38vw) !important; }
+  .letter-node { width: 52px; height: 52px; }
+  .letter-bubble { width: 44px; height: 44px; font-size: 20px; }
+  #hud { padding: 16px 32px 12px; }
+  #enemy-sprite { font-size: clamp(70px, 10vw, 100px) !important; }
+  #player-sprite { font-size: clamp(50px, 8vw, 80px) !important; }
+  .hp-track { width: 100px; }
+}
+
+@media (min-width: 1024px) {
+  #wheel-wrap { width: min(300px, 30vw) !important; height: min(300px, 30vw) !important; }
+  #modal-box { max-width: 440px; }
+  #home-screen { padding: 60px 60px; }
+}
+
+@media (max-height: 600px) and (orientation: landscape) {
+  #scene { max-height: 40vh; }
+  #game { padding-top: 0; }
+  #enemy-wrap { top: 2% !important; }
+  #player-wrap { bottom: 20% !important; }
+  #circle-area { padding: 4px 0 8px; }
+  #wheel-wrap { width: min(160px, 35vh) !important; height: min(160px, 35vh) !important; }
+}
+
+/* ── CHARACTER SELECTION ── */
+#char-select-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 295;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 25%, #1A0535 0%, #07040F 70%);
+  padding: clamp(20px,4vh,48px) clamp(16px,4vw,32px);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.96);
+  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.34,1.56,0.64,1);
+}
+#char-select-screen.show {
+  opacity: 1;
+  pointer-events: all;
+  transform: scale(1);
+}
+#char-select-screen.hide {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1.04);
+}
+
+#cs-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(18px,4vw,28px);
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--gold), var(--cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+#cs-subtitle {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-bottom: clamp(20px,4vh,36px);
+}
+
+#cs-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(10px,2vw,16px);
+  width: 100%;
+  max-width: clamp(300px,80vw,520px);
+  margin-bottom: clamp(16px,3vh,28px);
+}
+
+.cs-card {
+  background: var(--panel);
+  border: 2px solid rgba(155,93,229,0.2);
+  border-radius: 16px;
+  padding: clamp(12px,2.5vh,20px) clamp(10px,2vw,16px);
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+.cs-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.04), transparent 60%);
+}
+.cs-card:hover {
+  border-color: rgba(155,93,229,0.6);
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 8px 30px rgba(155,93,229,0.25);
+}
+.cs-card.selected {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, rgba(255,209,102,0.08), rgba(16,13,30,0.95));
+  box-shadow: 0 0 28px rgba(255,209,102,0.3), inset 0 0 20px rgba(255,209,102,0.04);
+  transform: translateY(-4px) scale(1.03);
+}
+.cs-card.selected::after {
+  content: '✓';
+  position: absolute;
+  top: 8px; right: 10px;
+  font-size: 12px;
+  color: var(--gold);
+  font-family: sans-serif;
+  font-weight: 900;
+  text-shadow: 0 0 10px var(--gold);
+}
+
+.cs-emoji {
+  font-size: clamp(36px,8vw,52px);
+  display: block;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 0 16px rgba(155,93,229,0.6));
+  animation: csFloat var(--csd, 3s) ease-in-out infinite;
+}
+@keyframes csFloat {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.cs-name {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(11px,2.5vw,14px);
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+.cs-class {
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.cs-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.cs-stat-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 8px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.cs-stat-bar-track {
+  flex: 1;
+  height: 4px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.cs-stat-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.5s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+.cs-ability {
+  font-size: 8px;
+  color: var(--cyan);
+  letter-spacing: 1px;
+  border-top: 1px solid rgba(0,245,255,0.15);
+  padding-top: 7px;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+#cs-confirm-btn {
+  width: 100%;
+  max-width: clamp(200px,60vw,300px);
+  padding: clamp(12px,2.5vh,16px) 0;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--purple), var(--gold));
+  color: #111;
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(13px,2.5vw,16px);
+  font-weight: 700;
+  letter-spacing: 2px;
+  cursor: pointer;
+  box-shadow: 0 0 24px rgba(155,93,229,0.4), 0 4px 16px rgba(0,0,0,0.4);
+  transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+  margin-bottom: 12px;
+}
+#cs-confirm-btn:hover { transform: scale(1.04); box-shadow: 0 0 36px rgba(255,209,102,0.5); }
+#cs-confirm-btn:active { transform: scale(0.97); }
+#cs-confirm-btn:disabled { opacity: 0.4; cursor: default; transform: none; }
+
+#cs-back-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+#cs-back-btn:hover { color: var(--text); }
+
+#cs-selected-info {
+  font-size: 10px;
+  color: var(--gold);
+  letter-spacing: 2px;
+  min-height: 16px;
+  margin-bottom: 10px;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div id="phone-shell">
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- ── HOME SCREEN ── -->
+<div id="home-screen">
+  <!-- Background orbs -->
+  <div class="home-orb" style="width:200px;height:200px;background:rgba(155,93,229,0.2);top:10%;left:-10%;--d:5s;--tx:20px;--ty:15px;"></div>
+  <div class="home-orb" style="width:160px;height:160px;background:rgba(0,245,255,0.1);top:20%;right:-5%;--d:7s;--tx:-15px;--ty:20px;"></div>
+  <div class="home-orb" style="width:120px;height:120px;background:rgba(255,107,255,0.12);bottom:30%;left:5%;--d:6s;--tx:10px;--ty:-10px;"></div>
+
+  <div id="home-logo-wrap">
+    <div id="home-emblem">🔮</div>
+    <div id="home-title">SPELL WEAVER</div>
+    <div id="home-subtitle">✦ Word Battle RPG ✦</div>
+  </div>
+
+  <div class="rune-divider">⬡ STAGES ⬡</div>
+
+  <div id="stage-preview"></div>
+
+  <div id="home-hint">
+    Drag between letters to form words<br>
+    Cast spells to defeat your enemies<br>
+    ⚠ Shuffling costs 10 HP
+  </div>
+
+  <button id="play-btn" onclick="startGame()">▶ BEGIN QUEST</button>
+  <button id="home-lb-btn" onclick="showLeaderboard()">🏆 Leaderboard</button>
+
+  <div id="home-version">v1.0 · SPELL WEAVER</div>
+</div>
+
+<!-- Character Selection Screen -->
+<div id="char-select-screen">
+  <div id="cs-title">Choose Your Wizard</div>
+  <div id="cs-subtitle">✦ Each path holds different power ✦</div>
+
+  <div id="cs-cards">
+    <!-- Cards injected by JS -->
+  </div>
+
+  <div id="cs-selected-info"></div>
+  <button id="cs-confirm-btn" onclick="confirmCharacter()" disabled>▶ Enter the Fray</button>
+  <button id="cs-back-btn" onclick="backFromCharSelect()">← Back</button>
+</div>
+
+<!-- Leaderboard Screen -->
+<div id="leaderboard-screen">
+  <div id="lb-title">🏆 LEADERBOARD</div>
+  <div id="lb-subtitle">Top Spell Weavers</div>
+  <div id="lb-list"></div>
+  <button id="lb-back-btn" onclick="hideLeaderboard()">← Back to Home</button>
+</div>
+
+<div id="game">
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-stat">
+      <span class="hud-val" id="score-val">0</span>
+      SCORE
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div id="game-title">✦ SPELL WEAVER ✦</div>
+      <button id="pause-btn" onclick="togglePause()" title="Pause">⏸</button>
+    </div>
+    <div class="hud-stat">
+      <span class="hud-val" id="stage-val">1</span>
+      STAGE
+    </div>
+  </div>
+
+  <!-- Battle scene -->
+  <div id="scene">
+    <!-- Enemy -->
+    <div id="enemy-wrap">
+      <div id="enemy-sprite">🐉</div>
+      <div id="enemy-name">DRAKE</div>
+      <div class="hp-wrap">
+        <div class="hp-label">HP</div>
+        <div class="hp-track"><div class="hp-fill" id="enemy-hp-fill" style="width:100%"></div></div>
+      </div>
+    </div>
+
+    <!-- Player -->
+    <div id="player-wrap">
+      <div id="player-sprite">🧙</div>
+      <div class="hp-wrap">
+        <div class="hp-label">HP</div>
+        <div class="hp-track"><div class="hp-fill player-hp-fill" id="player-hp-fill" style="width:100%"></div></div>
+      </div>
+    </div>
+
+    <div id="rune-ground"></div>
+    <div id="ground"></div>
+
+    <!-- Spell bank -->
+    <div id="spell-bank"></div>
+
+    <!-- Word above wheel -->
+    <div id="word-display">
+      <div id="current-word"></div>
+      <div id="word-status"></div>
+    </div>
+
+    <!-- Flash -->
+    <div id="valid-flash"></div>
+    <div id="freeze-overlay"><div id="freeze-timer">❄ FROZEN ❄</div></div>
+    <div id="burn-overlay"><div id="burn-timer">🔥 BURNING!</div></div>
+
+    <!-- Scene dim + Stage banner -->
+    <div id="scene-dim"></div>
+    <div id="stage-banner">
+      <div id="stage-banner-text">STAGE 1</div>
+      <div id="stage-sub">A new foe appears!</div>
+    </div>
+  </div>
+
+  <!-- Wheel -->
+  <div id="circle-area">
+    <button id="shuffle-btn" onclick="shuffleLetters()" title="Shuffle letters">
+      <span id="shuffle-icon">⟳</span>
+    </button>
+    <div id="wheel-wrap">
+      <svg id="wheel-svg" viewBox="0 0 220 220"></svg>
+    </div>
+  </div>
+</div>
+
+<!-- Pause overlay -->
+<div id="pause-overlay">
+  <div id="pause-icon">⏸</div>
+  <div id="pause-title">PAUSED</div>
+  <div id="pause-sub">Game is paused</div>
+  <div class="pause-stat-row">
+    <div class="pause-stat">
+      <span class="pause-stat-val" id="pause-score">0</span>
+      <span class="pause-stat-label">Score</span>
+    </div>
+    <div class="pause-stat">
+      <span class="pause-stat-val" id="pause-stage">1</span>
+      <span class="pause-stat-label">Stage</span>
+    </div>
+    <div class="pause-stat">
+      <span class="pause-stat-val" id="pause-hp">100</span>
+      <span class="pause-stat-label">HP Left</span>
+    </div>
+  </div>
+  <div class="pause-divider"></div>
+  <button id="resume-btn" onclick="togglePause()">▶ Resume</button>
+  <button id="restart-pause-btn" onclick="pauseRestart()">↺ Restart Game</button>
+  <button id="quit-pause-btn" onclick="pauseQuit()">✕ Quit to Home</button>
+</div>
+
+<!-- Boss intro overlay -->
+<div id="boss-intro">
+  <div id="boss-intro-emoji">😈</div>
+  <div id="boss-intro-title">⚠ BOSS ⚠</div>
+  <div id="boss-intro-sub">The Void Lord awakens</div>
+
+</div>
+
+<!-- Boss screen border warning -->
+<div id="boss-warning"></div>
+
+<!-- Loading overlay -->
+<div id="loader" style="
+  position:fixed;inset:0;
+  background:var(--bg);
+  z-index:999;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:18px;
+  transition:opacity 0.6s;
+">
+  <div style="font-family:'Cinzel Decorative',serif;font-size:22px;font-weight:700;
+    background:linear-gradient(135deg,#FFD166,#FF6BFF,#00F5FF);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    letter-spacing:2px;">✦ SPELL WEAVER ✦</div>
+  <div id="loader-ring" style="
+    width:52px;height:52px;
+    border:3px solid rgba(155,93,229,0.2);
+    border-top-color:#9B5DE5;
+    border-radius:50%;
+    animation:spin 0.9s linear infinite;
+  "></div>
+  <div id="loader-text" style="font-size:11px;color:#6B5F8A;letter-spacing:3px;text-transform:uppercase;">
+    Loading spellbook…
+  </div>
+  <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+</div>
+
+<div id="toast"></div>
+
+<div id="modal">
+  <div id="modal-box">
+    <div id="modal-icon">⚔️</div>
+    <div id="modal-title">Victory!</div>
+    <div id="modal-desc"></div>
+    <div id="name-input-wrap">
+      <input id="player-name-input" type="text" maxlength="16" placeholder="Enter your name…" />
+      <button id="save-score-btn" onclick="saveScore()">💾 Save Score</button>
+    </div>
+    <button id="modal-btn" onclick="nextStage()">Continue ›</button>
+    <button id="modal-home-btn" onclick="modalGoHome()" style="display:none">✕ Quit</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════
+// WORD DICTIONARY — loaded from CDN
+// ═══════════════════════════════════
+let VALID_WORDS = new Set();
+let wordsReady = false;
+
+// ═══════════════════════════════════
+// STAGES
+// ═══════════════════════════════════
+const STAGES = [
+  { enemy:'🐉', name:'DRAKE',    maxHP:80,  letters:['F','I','R','E'], hint:'fire,ire,…', color:'#FF6B35', atk:6,  atkInterval:5000 },
+  { enemy:'🧟', name:'UNDEAD',   maxHP:100, letters:['B','O','N','E'], hint:'bone,eon,…', color:'#06D6A0', atk:8,  atkInterval:4500 },
+  { enemy:'🐺', name:'WEREWOLF', maxHP:120, letters:['C','L','A','W'], hint:'claw,law,…',  color:'#9B5DE5', atk:10, atkInterval:4000 },
+  { enemy:'🧊', name:'FROST',    maxHP:150, letters:['S','N','O','W'], hint:'snow,own,…',  color:'#00F5FF', atk:12, atkInterval:3500 },
+  { enemy:'🔥', name:'PHOENIX',  maxHP:180, letters:['B','L','A','Z','E'], hint:'blaze,gale,…', color:'#FF4757', atk:14, atkInterval:3000 },
+  { enemy:'💀', name:'LICH',     maxHP:220, letters:['G','H','O','S','T'], hint:'ghost,hots,gosh,…', color:'#FFD166', atk:16, atkInterval:2800 },
+  { enemy:'😈', name:'VOID LORD', maxHP:500, letters:['S','H','A','D','W'], hint:'shad,shaw,…', color:'#BF00FF', atk:10, atkInterval:2800, isBoss:true },
+];
+
+// ═══════════════════════════════════
+// STATE
+// ═══════════════════════════════════
+let state = {
+  stage: 0,
+  score: 0,
+  playerHP: 100,
+  enemyHP: 0,
+  dragging: false,
+  dragPath: [],   // indices of nodes in order
+  mouseX: 110, mouseY: 110,
+  usedWords: new Set(),
+  atkTimer: null,
+  canInput: true,
+  bossAttackCount: 0,   // tracks boss attacks to trigger letter disable every 3
+  frostAttackCount: 0,  // tracks frost attacks to trigger freeze every 5
+  phoenixAttackCount: 0, // tracks phoenix attacks to trigger burn every 3
+  burnInterval: null,    // interval for burn DOT ticking
+  lichHealedOnce: false,  // whether lich has triggered 50% heal
+  lichHealedTwice: false, // whether lich has triggered 25% heal
+  disabledNodes: new Set(), // indices of cursed/disabled letter nodes
+};
+
+let nodeEls = [];
+let nodePositions = [];
+let bossWarningInterval = null; // {cx,cy} in SVG coords (0-220)
+
+// ═══════════════════════════════════
+// BACKGROUND CANVAS
+// ═══════════════════════════════════
+(function initBg(){
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles=[];
+
+  function resize(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  for(let i=0;i<120;i++){
+    particles.push({
+      x:Math.random()*2000, y:Math.random()*2000,
+      r:Math.random()*1.2+0.3,
+      op:Math.random()*0.5+0.1,
+      speed:Math.random()*0.3+0.05,
+    });
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // Deep gradient
+    const g=ctx.createRadialGradient(W/2,H*0.4,0,W/2,H*0.4,Math.max(W,H)*0.8);
+    g.addColorStop(0,'#12083A'); g.addColorStop(1,'#07040F');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    // Stars
+    particles.forEach(p=>{
+      p.y-=p.speed;
+      if(p.y<-2){ p.y=H+2; p.x=Math.random()*W; }
+      ctx.beginPath();
+      ctx.arc(p.x%W,p.y%H,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(200,180,255,${p.op})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ═══════════════════════════════════
+// LAYOUT NODES
+// ═══════════════════════════════════
+function layoutNodes() {
+  const wrap = document.getElementById('wheel-wrap');
+  const svg = document.getElementById('wheel-svg');
+
+  // Remove old nodes
+  document.querySelectorAll('.letter-node').forEach(n=>n.remove());
+  nodeEls = [];
+  nodePositions = [];
+
+  const size = wrap.clientWidth;
+  const cx = size/2, cy = size/2;
+  const r = size * 0.36;
+  const stage = STAGES[state.stage];
+  const count = stage.letters.length;
+
+  // Start at top (270°) and space evenly around the circle
+  stage.letters.forEach((letter, i) => {
+    const angleDeg = (270 + (360 / count) * i) % 360;
+    const rad = angleDeg * Math.PI / 180;
+    const x = cx + r * Math.cos(rad);
+    const y = cy + r * Math.sin(rad);
+
+    // SVG coords (viewBox 0-220)
+    const svgX = 110 + (x - cx) / cx * 110;
+    const svgY = 110 + (y - cy) / cy * 110;
+    nodePositions.push({cx: svgX, cy: svgY});
+
+    const el = document.createElement('div');
+    el.className = 'letter-node';
+    el.id = `lnode-${i}`;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.innerHTML = `<div class="letter-bubble">${letter}</div>`;
+    wrap.appendChild(el);
+    nodeEls.push(el);
+  });
+
+  // Glow ring — slightly larger for 5 letters
+  svg.innerHTML = `
+    <circle cx="110" cy="110" r="76" fill="none" stroke="rgba(155,93,229,0.15)" stroke-width="1" stroke-dasharray="4 6"/>
+    <circle cx="110" cy="110" r="76" fill="none" stroke="rgba(0,245,255,0.08)" stroke-width="40"/>
+  `;
+}
+
+// ═══════════════════════════════════
+// DRAG INPUT
+// ═══════════════════════════════════
+function getNodeIndex(el) {
+  for(let i=0;i<nodeEls.length;i++) if(nodeEls[i]===el||nodeEls[i].contains(el)) return i;
+  return -1;
+}
+
+function getWheelPoint(e) {
+  const wrap = document.getElementById('wheel-wrap');
+  const rect = wrap.getBoundingClientRect();
+  const touch = e.touches ? e.touches[0] : e;
+  return {
+    x: touch.clientX - rect.left,
+    y: touch.clientY - rect.top,
+    // In SVG viewBox coords
+    svgX: (touch.clientX - rect.left) / rect.width * 220,
+    svgY: (touch.clientY - rect.top) / rect.height * 220,
+  };
+}
+
+function nearestNode(pt) {
+  let best=-1, bestD=9999;
+  nodePositions.forEach((np,i)=>{
+    const d=Math.hypot(pt.svgX-np.cx, pt.svgY-np.cy);
+    if(d<bestD){ bestD=d; best=i; }
+  });
+  return bestD < 28 ? best : -1; // snap radius
+}
+
+function onDragStart(e) {
+  if(!state.canInput || isPaused) return;
+  e.preventDefault();
+  const pt = getWheelPoint(e);
+  const idx = nearestNode(pt);
+  if(idx < 0 || state.disabledNodes.has(idx)) return;
+  state.dragging = true;
+  state.dragPath = [idx];
+  state.mouseX = pt.svgX;
+  state.mouseY = pt.svgY;
+  updateNodeVisuals();
+  renderDragLines();
+}
+
+function onDragMove(e) {
+  if(!state.dragging) return;
+  e.preventDefault();
+  const pt = getWheelPoint(e);
+  state.mouseX = pt.svgX;
+  state.mouseY = pt.svgY;
+
+  const idx = nearestNode(pt);
+  if(idx >= 0 && !state.dragPath.includes(idx) && !state.disabledNodes.has(idx)) {
+    state.dragPath.push(idx);
+    nodeEls[idx].querySelector('.letter-bubble').style.transform='scale(1.15)';
+    updateNodeVisuals();
+  }
+  renderDragLines();
+  updateWordDisplay();
+}
+
+function onDragEnd(e) {
+  if(!state.dragging) return;
+  e.preventDefault();
+  state.dragging = false;
+
+  const word = getWord();
+  if(word.length >= 3) {
+    trySubmit(word);
+  } else {
+    clearDrag();
+  }
+}
+
+// Attach events
+const wrap = document.getElementById('wheel-wrap');
+wrap.addEventListener('mousedown', onDragStart);
+window.addEventListener('mousemove', onDragMove);
+window.addEventListener('mouseup', onDragEnd);
+wrap.addEventListener('touchstart', onDragStart, {passive:false});
+window.addEventListener('touchmove', onDragMove, {passive:false});
+window.addEventListener('touchend', onDragEnd, {passive:false});
+
+// ═══════════════════════════════════
+// WORD LOGIC
+// ═══════════════════════════════════
+function getWord() {
+  const stage = STAGES[state.stage];
+  return state.dragPath.map(i => stage.letters[i]).join('');
+}
+
+function updateWordDisplay() {
+  const word = getWord();
+  document.getElementById('current-word').textContent = word;
+  const valid = word.length >= 3 && VALID_WORDS.has(word) && !state.usedWords.has(word);
+  const used = state.usedWords.has(word);
+  const status = document.getElementById('word-status');
+  if(word.length < 2) { status.textContent=''; status.style.color='var(--muted)'; }
+  else if(used) { status.textContent='✗ Already used'; status.style.color='var(--red)'; }
+  else if(valid) { status.textContent='✦ Valid spell!'; status.style.color='var(--cyan)'; }
+  else if(word.length>=3) { status.textContent='✗ Not a word'; status.style.color='var(--muted)'; }
+  else { status.textContent=''; }
+}
+
+function trySubmit(word) {
+  if(!wordsReady) { showToast('⏳ Spellbook still loading…'); clearDrag(); return; }
+  const valid = VALID_WORDS.has(word) && !state.usedWords.has(word);
+  if(valid) {
+    state.usedWords.add(word);
+    let dmg = word.length * 12 + Math.floor(Math.random()*8);
+    if (selectedCharacter && selectedCharacter.onWord) {
+      dmg = selectedCharacter.onWord(word, dmg, state.playerHP);
+    }
+    if (selectedCharacter && selectedCharacter.onWordCast) {
+      selectedCharacter.onWordCast(word);
+    }
+    fireSpell(word, dmg);
+  } else {
+    shakeWheel();
+    showToast(state.usedWords.has(word) ? '✗ Already cast!' : '✗ Not a valid spell');
+    clearDrag();
+  }
+}
+
+// ═══════════════════════════════════
+// SPELL FIRE ANIMATION
+// ═══════════════════════════════════
+function fireSpell(word, dmg) {
+  state.canInput = false;
+  clearDrag(false);
+
+  // Flash screen
+  const flash = document.getElementById('valid-flash');
+  flash.style.background = `radial-gradient(ellipse, rgba(0,245,255,0.12), transparent 70%)`;
+  flash.style.opacity = '1';
+  setTimeout(() => flash.style.opacity = '0', 300);
+
+  // Create bolt
+  const scene = document.getElementById('scene');
+  const playerRect = document.getElementById('player-sprite').getBoundingClientRect();
+  const sceneRect = scene.getBoundingClientRect();
+  const enemyRect = document.getElementById('enemy-sprite').getBoundingClientRect();
+
+  const bolt = document.createElement('div');
+  bolt.className = 'spell-bolt';
+  bolt.textContent = getSpellEmoji(word);
+  const startX = playerRect.left - sceneRect.left + 30;
+  const startY = playerRect.top - sceneRect.top + 20;
+  bolt.style.left = startX + 'px';
+  bolt.style.top = startY + 'px';
+  scene.appendChild(bolt);
+
+  const targetX = enemyRect.left - sceneRect.left + 20;
+  const targetY = enemyRect.top - sceneRect.top + 20;
+  const dx = targetX - startX;
+  const dy = targetY - startY;
+
+  // Arc animation
+  let t = 0;
+  const dur = 500;
+  const start = performance.now();
+  function animBolt(now) {
+    t = Math.min(1, (now - start) / dur);
+    const et = t < 0.5 ? 2*t*t : -1+(4-2*t)*t; // ease
+    bolt.style.left = (startX + dx * et) + 'px';
+    bolt.style.top = (startY + dy * et - Math.sin(t * Math.PI) * 60) + 'px';
+    bolt.style.transform = `scale(${1 + 0.3 * Math.sin(t * Math.PI)})`;
+    if(t < 1) requestAnimationFrame(animBolt);
+    else {
+      bolt.remove();
+      onSpellHit(dmg, targetX, targetY);
+    }
+  }
+  requestAnimationFrame(animBolt);
+
+  // Rune particles from wheel
+  burstParticles();
+}
+
+function getSpellEmoji(word) {
+  const stage = STAGES[state.stage];
+  const map = {'🐉':'🔥','🧟':'💀','🐺':'🌙','🧊':'❄️','🔥':'🌟','💀':'⚡'};
+  return map[stage.enemy] || '✨';
+}
+
+function onSpellHit(dmg, x, y) {
+  // Enemy shake
+  const es = document.getElementById('enemy-sprite');
+  es.classList.add('hit-flash');
+  setTimeout(() => es.classList.remove('hit-flash'), 350);
+
+  // Damage number
+  const scene = document.getElementById('scene');
+  const dnum = document.createElement('div');
+  dnum.className = 'dmg-num';
+  dnum.textContent = `-${dmg}`;
+  dnum.style.color = '#FFD166';
+  dnum.style.left = x + 'px';
+  dnum.style.top = y + 'px';
+  scene.appendChild(dnum);
+  setTimeout(() => dnum.remove(), 950);
+
+  // Apply damage
+  state.enemyHP = Math.max(0, state.enemyHP - dmg);
+  const stage = STAGES[state.stage];
+  document.getElementById('enemy-hp-fill').style.width = (state.enemyHP / stage.maxHP * 100) + '%';
+
+  state.score += dmg;
+  document.getElementById('score-val').textContent = state.score;
+
+  // Lich: when brought below 50% HP for the first time, heal 20 HP
+  if (stage.name === 'LICH' && !state.lichHealedOnce && state.enemyHP > 0 && state.enemyHP < stage.maxHP * 0.5) {
+    state.lichHealedOnce = true;
+    setTimeout(lichHeal, 400);
+  }
+  // Lich: when brought below 25% HP for the first time, heal 50 HP
+  if (stage.name === 'LICH' && state.lichHealedOnce && !state.lichHealedTwice && state.enemyHP > 0 && state.enemyHP < stage.maxHP * 0.25) {
+    state.lichHealedTwice = true;
+    setTimeout(() => lichHeal(50), 400);
+  }
+
+  setTimeout(() => {
+    state.canInput = true;
+    if(state.enemyHP <= 0) onEnemyDead();
+  }, 300);
+}
+
+function burstParticles() {
+  const wrap = document.getElementById('wheel-wrap');
+  const rect = wrap.getBoundingClientRect();
+  const cx = rect.width/2, cy = rect.height/2;
+  const RUNES = ['✦','✧','⬡','◈','⟡','⋆','★'];
+  for(let i=0;i<10;i++) {
+    const p = document.createElement('div');
+    p.className = 'rune-particle';
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 60 + Math.random() * 60;
+    p.textContent = RUNES[Math.floor(Math.random()*RUNES.length)];
+    p.style.left = cx + 'px';
+    p.style.top = cy + 'px';
+    p.style.color = `hsl(${Math.random()*60+200},100%,70%)`;
+    p.style.setProperty('--tx', Math.cos(angle)*dist + 'px');
+    p.style.setProperty('--ty', Math.sin(angle)*dist + 'px');
+    p.style.setProperty('--dur', (0.5+Math.random()*0.4)+'s');
+    wrap.appendChild(p);
+    setTimeout(() => p.remove(), 900);
+  }
+}
+
+// ═══════════════════════════════════
+// ENEMY ATTACK
+// ═══════════════════════════════════
+function startEnemyAttack() {
+  clearInterval(state.atkTimer);
+  const stage = STAGES[state.stage];
+  state.atkTimer = setInterval(() => {
+    if(state.enemyHP <= 0 || state.playerHP <= 0) return;
+    enemyAttack();
+  }, stage.atkInterval);
+}
+
+function enemyAttack() {
+  const stage = STAGES[state.stage];
+  if (stage.isBoss) {
+    triggerBossWarning();
+    state.bossAttackCount++;
+    // Every 3rd boss attack, curse a letter
+    if (state.bossAttackCount % 3 === 0) {
+      setTimeout(curseLetter, 200);
+    }
+  }
+
+  // Frost: every 5th attack, freeze all letters for 3 seconds
+  if (stage.name === 'FROST') {
+    state.frostAttackCount++;
+    if (state.frostAttackCount % 5 === 0) {
+      setTimeout(() => freezeAllLetters(3000), 300);
+    }
+  }
+
+  // Phoenix: on 3rd attack only, apply burn DOT (-3 HP/turn for 4 turns)
+  if (stage.name === 'PHOENIX') {
+    state.phoenixAttackCount++;
+    if (state.phoenixAttackCount === 3) {
+      setTimeout(startBurn, 300);
+    }
+  }
+
+  fireSingleAttack(stage);
+}
+
+function curseLetter() {
+  if (state.enemyHP <= 0 || state.playerHP <= 0) return;
+
+  // Find nodes not already cursed
+  const available = nodeEls.map((_, i) => i).filter(i => !state.disabledNodes.has(i));
+  if (available.length === 0) return; // all already cursed
+
+  // Pick a random available node
+  const idx = available[Math.floor(Math.random() * available.length)];
+  state.disabledNodes.add(idx);
+
+  const el = nodeEls[idx];
+  el.classList.add('cursed');
+
+  // Re-enable after 2 seconds
+  setTimeout(() => {
+    state.disabledNodes.delete(idx);
+    el.classList.remove('cursed');
+    updateNodeVisuals();
+    showToast(`✦ '${STAGES[state.stage].letters[idx]}' is free!`);
+  }, 2000);
+
+  const stage = STAGES[state.stage];
+  const letter = stage.letters[idx];
+
+  // Curse visual: purple bolt from enemy to letter node
+  const game = document.getElementById('game');
+  const gameRect = game.getBoundingClientRect();
+  const enemyRect = document.getElementById('enemy-sprite').getBoundingClientRect();
+  const nodeRect = el.getBoundingClientRect();
+
+  const sx = enemyRect.left - gameRect.left + enemyRect.width * 0.5;
+  const sy = enemyRect.top  - gameRect.top  + enemyRect.height * 0.5;
+  const tx = nodeRect.left  - gameRect.left + nodeRect.width * 0.5;
+  const ty = nodeRect.top   - gameRect.top  + nodeRect.height * 0.5;
+
+  const bolt = document.createElement('div');
+  bolt.textContent = '🔮';
+  bolt.style.cssText = `
+    position:absolute; font-size:22px; z-index:50; pointer-events:none;
+    filter:drop-shadow(0 0 14px #BF00FF);
+    left:${sx}px; top:${sy}px; transform:translate(-50%,-50%);
+  `;
+  game.appendChild(bolt);
+
+  const dur = 420, t0 = performance.now();
+  function anim(now) {
+    const t = Math.min((now - t0) / dur, 1);
+    const et = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+    bolt.style.left = (sx + (tx - sx) * et) + 'px';
+    bolt.style.top  = (sy + (ty - sy) * et - Math.sin(t * Math.PI) * 40) + 'px';
+    if (t < 1) requestAnimationFrame(anim);
+    else bolt.remove();
+  }
+  requestAnimationFrame(anim);
+
+  // Remove from dragPath if currently selected
+  state.dragPath = state.dragPath.filter(i => i !== idx);
+  updateNodeVisuals();
+
+  showToast(`☠ '${letter}' cursed by the Void Lord!`);
+}
+
+function uncurseAllLetters() {
+  state.disabledNodes = new Set();
+  nodeEls.forEach(el => el.classList.remove('cursed'));
+}
+
+function freezeAllLetters(duration) {
+  if (state.enemyHP <= 0 || state.playerHP <= 0) return;
+  // Disable all nodes
+  nodeEls.forEach((el, i) => {
+    state.disabledNodes.add(i);
+    el.classList.remove('cursed');
+    el.classList.add('frozen');
+  });
+  // Show freeze overlay + timer
+  document.getElementById('freeze-overlay').classList.add('show');
+  document.getElementById('freeze-timer').classList.add('show');
+
+  // Ice bolt visual from enemy to wheel center
+  const game = document.getElementById('game');
+  const gameRect = game.getBoundingClientRect();
+  const enemyRect = document.getElementById('enemy-sprite').getBoundingClientRect();
+  const wheelRect = document.getElementById('wheel-wrap').getBoundingClientRect();
+  const sx = enemyRect.left - gameRect.left + enemyRect.width * 0.5;
+  const sy = enemyRect.top  - gameRect.top  + enemyRect.height * 0.5;
+  const tx = wheelRect.left - gameRect.left + wheelRect.width * 0.5;
+  const ty = wheelRect.top  - gameRect.top  + wheelRect.height * 0.5;
+
+  const bolt = document.createElement('div');
+  bolt.textContent = '❄️';
+  bolt.style.cssText = `position:absolute;font-size:28px;z-index:50;pointer-events:none;
+    filter:drop-shadow(0 0 20px #00F5FF) drop-shadow(0 0 40px rgba(0,245,255,0.5));
+    left:${sx}px;top:${sy}px;transform:translate(-50%,-50%);`;
+  game.appendChild(bolt);
+
+  const dur = 500, t0 = performance.now();
+  function animIce(now) {
+    const t = Math.min((now - t0) / dur, 1);
+    const et = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+    bolt.style.left = (sx + (tx-sx)*et) + 'px';
+    bolt.style.top  = (sy + (ty-sy)*et - Math.sin(t*Math.PI)*40) + 'px';
+    bolt.style.fontSize = (28 + 12*Math.sin(t*Math.PI)) + 'px';
+    if (t < 1) requestAnimationFrame(animIce);
+    else bolt.remove();
+  }
+  requestAnimationFrame(animIce);
+
+  showToast('❄ FROST FREEZE! Letters frozen for 3s!');
+
+  // Unfreeze after duration
+  setTimeout(() => {
+    nodeEls.forEach((el, i) => {
+      state.disabledNodes.delete(i);
+      el.classList.remove('frozen');
+    });
+    updateNodeVisuals();
+    document.getElementById('freeze-overlay').classList.remove('show');
+    document.getElementById('freeze-timer').classList.remove('show');
+    showToast('✦ Thawed! Letters restored.');
+  }, duration);
+}
+
+function applyBurn() {
+  if (state.enemyHP <= 0 || state.playerHP <= 0) {
+    stopBurn();
+    return;
+  }
+  const dmg = 3;
+  state.playerHP = Math.max(0, state.playerHP - dmg);
+  const hpFill = document.getElementById('player-hp-fill');
+  hpFill.style.width = state.playerHP + '%';
+  if (state.playerHP <= 25) {
+    hpFill.style.background = 'linear-gradient(90deg, #CC0000, #FF2222)';
+    hpFill.style.boxShadow  = '0 0 14px #FF0000';
+  } else if (state.playerHP <= 55) {
+    hpFill.style.background = 'linear-gradient(90deg, #FF6600, #FFD166)';
+    hpFill.style.boxShadow  = '0 0 8px #FF8800';
+  }
+  // Floating burn damage
+  const scene = document.getElementById('scene');
+  const playerRect = document.getElementById('player-sprite').getBoundingClientRect();
+  const sceneRect  = scene.getBoundingClientRect();
+  const dnum = document.createElement('div');
+  dnum.className = 'dmg-num';
+  dnum.textContent = `-${dmg} 🔥`;
+  dnum.style.color = '#FF6600';
+  dnum.style.fontSize = '18px';
+  dnum.style.left = (playerRect.left - sceneRect.left + 10) + 'px';
+  dnum.style.top  = (playerRect.top  - sceneRect.top - 10) + 'px';
+  scene.appendChild(dnum);
+  setTimeout(() => dnum.remove(), 900);
+
+  if (state.playerHP <= 0) setTimeout(onPlayerDead, 300);
+}
+
+function startBurn() {
+  if (state.enemyHP <= 0 || state.playerHP <= 0) return;
+  stopBurn(); // clear any existing
+
+  showToast('🔥 BURNING! -3 HP per turn for 4 turns!');
+  document.getElementById('burn-overlay').classList.add('show');
+  document.getElementById('burn-timer').classList.add('show');
+
+  // Fire bolt visual from enemy to player
+  const game = document.getElementById('game');
+  const gameRect = game.getBoundingClientRect();
+  const enemyRect = document.getElementById('enemy-sprite').getBoundingClientRect();
+  const playerRect = document.getElementById('player-sprite').getBoundingClientRect();
+  const sx = enemyRect.left - gameRect.left + enemyRect.width * 0.5;
+  const sy = enemyRect.top  - gameRect.top  + enemyRect.height * 0.5;
+  const tx = playerRect.left - gameRect.left + playerRect.width * 0.5;
+  const ty = playerRect.top  - gameRect.top  + playerRect.height * 0.5;
+
+  const bolt = document.createElement('div');
+  bolt.textContent = '🔥';
+  bolt.style.cssText = `position:absolute;font-size:32px;z-index:50;pointer-events:none;
+    filter:drop-shadow(0 0 24px #FF6600) drop-shadow(0 0 48px rgba(255,100,0,0.6));
+    left:${sx}px;top:${sy}px;transform:translate(-50%,-50%);`;
+  game.appendChild(bolt);
+  const dur = 500, t0 = performance.now();
+  function animFire(now) {
+    const t = Math.min((now - t0) / dur, 1);
+    const et = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+    bolt.style.left = (sx + (tx-sx)*et) + 'px';
+    bolt.style.top  = (sy + (ty-sy)*et - Math.sin(t*Math.PI)*50) + 'px';
+    if (t < 1) requestAnimationFrame(animFire);
+    else bolt.remove();
+  }
+  requestAnimationFrame(animFire);
+
+  // Apply burn 4 times, 1 second apart, starting immediately
+  let ticks = 0;
+  applyBurn();
+  ticks++;
+  state.burnInterval = setInterval(() => {
+    applyBurn();
+    ticks++;
+    if (ticks >= 4) stopBurn();
+  }, 1000);
+}
+
+function stopBurn() {
+  clearInterval(state.burnInterval);
+  state.burnInterval = null;
+  document.getElementById('burn-overlay').classList.remove('show');
+  document.getElementById('burn-timer').classList.remove('show');
+}
+
+function lichHeal(healAmt = 20) {
+  if (state.enemyHP <= 0) return;
+  const stage = STAGES[state.stage];
+  state.enemyHP = Math.min(stage.maxHP, state.enemyHP + healAmt);
+  document.getElementById('enemy-hp-fill').style.width = (state.enemyHP / stage.maxHP * 100) + '%';
+
+  // Heal number float above enemy
+  const scene = document.getElementById('scene');
+  const enemyRect = document.getElementById('enemy-sprite').getBoundingClientRect();
+  const sceneRect  = scene.getBoundingClientRect();
+  const hnum = document.createElement('div');
+  hnum.className = 'dmg-num';
+  hnum.textContent = `+${healAmt} ☠`;
+  hnum.style.color = '#06D6A0';
+  hnum.style.fontSize = '22px';
+  hnum.style.fontWeight = '900';
+  hnum.style.textShadow = '0 0 14px #06D6A0';
+  hnum.style.left = (enemyRect.left - sceneRect.left + enemyRect.width * 0.3) + 'px';
+  hnum.style.top  = (enemyRect.top  - sceneRect.top  - 10) + 'px';
+  scene.appendChild(hnum);
+  setTimeout(() => hnum.remove(), 1200);
+
+  // Green flash on enemy
+  const es = document.getElementById('enemy-sprite');
+  es.style.filter = 'drop-shadow(0 0 30px #06D6A0) drop-shadow(0 0 60px rgba(6,214,160,0.8)) brightness(1.5)';
+  setTimeout(() => { es.style.filter = ''; }, 700);
+
+  showToast('☠ The Lich channels dark energy — +20 HP!');
+}
+
+function fireSingleAttack(stage) {
+  // Use fixed positions relative to the game container so overflow:hidden doesn't clip coords
+  const game = document.getElementById('game');
+  const gameRect = game.getBoundingClientRect();
+  const enemyRect = document.getElementById('enemy-sprite').getBoundingClientRect();
+  const playerRect = document.getElementById('player-sprite').getBoundingClientRect();
+
+  const sx = enemyRect.left - gameRect.left + enemyRect.width * 0.3;
+  const sy = enemyRect.top  - gameRect.top  + enemyRect.height * 0.4;
+  const tx = playerRect.left - gameRect.left + playerRect.width * 0.3;
+  const ty = playerRect.top  - gameRect.top  + playerRect.height * 0.3;
+
+  // Append bolt to game div (not scene) so it's never clipped
+  const bolt = document.createElement('div');
+  const proj = stage.isBoss
+    ? (stage.bossProjectiles || ['💜'])[Math.floor(Math.random() * (stage.bossProjectiles || ['💜']).length)]
+    : '🔴';
+  bolt.textContent = proj;
+  bolt.style.cssText = `
+    position:absolute;
+    font-size:${stage.isBoss ? '30px' : '20px'};
+    z-index:50;
+    pointer-events:none;
+    filter:drop-shadow(0 0 ${stage.isBoss ? '18px' : '8px'} ${stage.color});
+    left:${sx}px;
+    top:${sy}px;
+    transform:translate(-50%,-50%);
+  `;
+  game.appendChild(bolt);
+
+  // Animate with rAF
+  const duration = 480;
+  const startTime = performance.now();
+
+  function animBolt(now) {
+    const t  = Math.min((now - startTime) / duration, 1);
+    const et = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+    const arc = Math.sin(t * Math.PI) * 50;
+    bolt.style.left = (sx + (tx - sx) * et) + 'px';
+    bolt.style.top  = (sy + (ty - sy) * et - arc) + 'px';
+
+    if (t < 1) {
+      requestAnimationFrame(animBolt);
+    } else {
+      if (!damageDealt) { damageDealt = true; bolt.remove(); applyBossDamage(stage); }
+      else { bolt.remove(); }
+    }
+  }
+  requestAnimationFrame(animBolt);
+
+  // Safety fallback: if rAF stalls, still deal damage
+  let damageDealt = false;
+  setTimeout(() => {
+    if (bolt.parentNode && !damageDealt) {
+      damageDealt = true;
+      bolt.remove();
+      applyBossDamage(stage);
+    }
+  }, 620);
+}
+
+function applyBossDamage(stage) {
+  if (state.playerHP <= 0) return;
+
+  const dmg = stage.atk;
+  state.playerHP = Math.max(0, state.playerHP - dmg);
+  const pct = (state.playerHP / 100) * 100; // max HP is 100
+
+  // Update HP bar width
+  const hpFill = document.getElementById('player-hp-fill');
+  hpFill.style.width = state.playerHP + '%';
+
+  // Color shift based on remaining HP
+  if (state.playerHP <= 25) {
+    hpFill.style.background = 'linear-gradient(90deg, #CC0000, #FF2222)';
+    hpFill.style.boxShadow  = '0 0 14px #FF0000';
+  } else if (state.playerHP <= 55) {
+    hpFill.style.background = 'linear-gradient(90deg, #FF6600, #FFD166)';
+    hpFill.style.boxShadow  = '0 0 8px #FF8800';
+  }
+
+  // ── BOSS HIT EFFECTS ──
+  if (stage.isBoss) {
+    // Full screen red flash
+    const flash = document.getElementById('valid-flash');
+    flash.style.background = 'rgba(180,0,60,0.35)';
+    flash.style.opacity = '1';
+    setTimeout(() => { flash.style.opacity = '0'; }, 350);
+
+    // Whole game area shake
+    const gameEl = document.getElementById('game');
+    gameEl.style.animation = 'none';
+    void gameEl.offsetWidth;
+    gameEl.style.animation = 'bossHitShake 0.45s ease';
+
+    // Boss warning border flare
+    if (stage.isBoss) triggerBossWarning();
+  }
+
+  // Player sprite violent shake
+  const ps = document.getElementById('player-sprite');
+  ps.style.transition = 'none';
+  const shakes = ['-12px','10px','-8px','6px','-4px','0px'];
+  shakes.forEach((x, i) => {
+    setTimeout(() => {
+      ps.style.transform = `translateX(${x}) scale(${i===0?0.85:i===shakes.length-1?1:0.95})`;
+    }, i * 55);
+  });
+
+  // Giant floating damage number
+  const scene = document.getElementById('scene');
+  const playerRect = document.getElementById('player-sprite').getBoundingClientRect();
+  const sceneRect  = scene.getBoundingClientRect();
+  const dnum = document.createElement('div');
+  dnum.className = 'dmg-num';
+  dnum.textContent = `-${dmg}`;
+  dnum.style.color = stage.isBoss ? '#FF00CC' : '#FF4757';
+  dnum.style.fontSize = stage.isBoss ? '36px' : '22px';
+  dnum.style.fontWeight = '900';
+  dnum.style.textShadow = stage.isBoss ? '0 0 20px #FF00FF, 0 0 40px #BF00FF' : 'none';
+  dnum.style.left = (playerRect.left - sceneRect.left + 5) + 'px';
+  dnum.style.top  = (playerRect.top  - sceneRect.top + 10) + 'px';
+  scene.appendChild(dnum);
+  setTimeout(() => dnum.remove(), 1000);
+
+  if (state.playerHP <= 0) {
+    setTimeout(onPlayerDead, 300);
+  }
+}
+
+// ═══════════════════════════════════
+// WIN / LOSE
+// ═══════════════════════════════════
+function onEnemyDead() {
+  clearInterval(state.atkTimer);
+  clearInterval(bossWarningInterval);
+  state.canInput = false;
+  uncurseAllLetters();
+  stopBurn();
+  // Unfreeze if frost stage
+  nodeEls.forEach(el => el.classList.remove('frozen'));
+  document.getElementById('freeze-overlay').classList.remove('show');
+  document.getElementById('freeze-timer').classList.remove('show');
+
+  // Save progress — next stage is now unlocked
+  const nextStageIndex = Math.min(state.stage + 1, STAGES.length - 1);
+  if (nextStageIndex > getMaxStageReached()) {
+    saveMaxStageReached(nextStageIndex);
+  }
+
+  const stage = STAGES[state.stage];
+  const isBoss = stage.isBoss;
+  const isLast = state.stage >= STAGES.length - 1;
+
+  setTimeout(() => {
+    document.getElementById('modal-icon').textContent = isBoss ? '👑' : '🏆';
+    document.getElementById('modal-title').textContent = isBoss ? 'BOSS SLAIN!' : 'Foe Defeated!';
+    document.getElementById('modal-desc').textContent = isBoss
+      ? `⚡ YOU CONQUERED THE VOID LORD! ⚡\nFinal Score: ${state.score}`
+      : isLast
+        ? `You conquered all ${STAGES.length} stages!\nFinal score: ${state.score}`
+        : `You slayed the ${stage.name}!\nScore: ${state.score}`;
+    document.getElementById('modal-btn').textContent = isBoss || isLast ? 'Play Again ↺' : 'Next Stage ›';
+    document.getElementById('modal-btn').onclick = isBoss || isLast ? restartGame : nextStage;
+    // Show save score prompt on game over (boss or last stage)
+    const homeBtn = document.getElementById('modal-home-btn');
+    if (isBoss || isLast) {
+      promptSaveScore();
+      homeBtn.style.display = 'block';
+    } else {
+      document.getElementById('name-input-wrap').classList.remove('show');
+      homeBtn.style.display = 'none';
+    }
+    // Style modal gold for boss
+    if (isBoss) {
+      document.getElementById('modal-box').style.borderColor = '#BF00FF';
+      document.getElementById('modal-box').style.boxShadow = '0 0 60px rgba(191,0,255,0.5)';
+    } else {
+      document.getElementById('modal-box').style.borderColor = '';
+      document.getElementById('modal-box').style.boxShadow = '';
+    }
+    showModal();
+  }, 600);
+}
+
+function onPlayerDead() {
+  clearInterval(state.atkTimer);
+  state.canInput = false;
+  setTimeout(() => {
+    document.getElementById('modal-icon').textContent = '💀';
+    document.getElementById('modal-title').textContent = 'Defeated!';
+    document.getElementById('modal-desc').textContent = `The ${STAGES[state.stage].name} overcame you.\nScore: ${state.score}`;
+    document.getElementById('modal-btn').textContent = 'Try Again ↺';
+    document.getElementById('modal-btn').onclick = restartGame;
+    document.getElementById('modal-home-btn').style.display = 'block';
+    promptSaveScore();
+    showModal();
+  }, 600);
+}
+
+function nextStage() {
+  hideModal();
+  state.stage = Math.min(state.stage + 1, STAGES.length - 1);
+  initStage();
+}
+
+function restartGame() {
+  hideModal();
+  document.getElementById('boss-warning').classList.remove('flash');
+  document.getElementById('modal-box').style.borderColor = '';
+  document.getElementById('modal-box').style.boxShadow = '';
+  document.getElementById('name-input-wrap').classList.remove('show');
+  state.stage = 0;
+  state.score = 0;
+  document.getElementById('score-val').textContent = '0';
+  initStage();
+}
+
+function initStage() {
+  const stage = STAGES[state.stage];
+  state.enemyHP = stage.maxHP;
+  state.playerHP = 100;
+  state.usedWords = new Set();
+  state.canInput = false;
+  state.dragPath = [];
+  state.dragging = false;
+  state.bossAttackCount = 0;
+  state.frostAttackCount = 0;
+  state.phoenixAttackCount = 0;
+  state.lichHealedOnce = false;
+  state.lichHealedTwice = false;
+  clearInterval(state.burnInterval);
+  state.burnInterval = null;
+  state.disabledNodes = new Set();
+
+  document.getElementById('enemy-sprite').textContent = stage.enemy;
+  document.getElementById('enemy-name').textContent = stage.name;
+  document.getElementById('enemy-name').className = stage.isBoss ? 'boss-name-pulse' : '';
+  document.getElementById('enemy-sprite').style.fontSize = stage.isBoss ? 'clamp(70px,14vw,110px)' : 'clamp(52px,10vw,80px)';
+  document.getElementById('enemy-hp-fill').style.width = '100%';
+  document.getElementById('enemy-hp-fill').className = 'hp-fill' + (stage.isBoss ? ' boss-hp' : '');
+  if (!stage.isBoss) {
+    document.getElementById('enemy-hp-fill').style.background = `linear-gradient(90deg, var(--purple), ${stage.color})`;
+    document.getElementById('enemy-hp-fill').style.boxShadow = `0 0 8px ${stage.color}`;
+  }
+  document.getElementById('player-hp-fill').style.width = '100%';
+  document.getElementById('stage-val').textContent = stage.isBoss ? '👑' : state.stage + 1;
+  document.getElementById('current-word').textContent = '';
+  document.getElementById('word-status').textContent = '';
+
+  // Boss intro sequence
+  if (stage.isBoss) {
+    showBossIntro(stage, () => {
+      // After intro, show banner then start
+      const bossWordCount = wordsReady ? countWordsFromLetters(stage.letters) : '?';
+      showStageBanner(`⚠ BOSS STAGE`, `${stage.letters.join(' · ')} — ${bossWordCount} spells`, 2200, () => {
+        state.canInput = true;
+        startEnemyAttack();
+        // Pulsing border warning
+        startBossWarning();
+      });
+    });
+  } else {
+    const bannerText = `Stage ${state.stage + 1}`;
+    const wordCount = wordsReady ? countWordsFromLetters(stage.letters) : '?';
+    const bannerSub = `${stage.letters.join(' · ')} — ${wordCount} possible spells`;
+    showStageBanner(bannerText, bannerSub, 2200, () => {
+      state.canInput = true;
+      startEnemyAttack();
+    });
+  }
+
+  setTimeout(layoutNodes, 50);
+  renderDragLines();
+}
+
+function showStageBanner(title, sub, duration, cb) {
+  const banner = document.getElementById('stage-banner');
+  const dim    = document.getElementById('scene-dim');
+  document.getElementById('stage-banner-text').textContent = title;
+  document.getElementById('stage-sub').textContent = sub;
+  banner.classList.add('show');
+  dim.classList.add('show');
+  setTimeout(() => {
+    banner.classList.remove('show');
+    dim.classList.remove('show');
+    if(cb) cb();
+  }, duration);
+}
+
+function showBossIntro(stage, cb) {
+  const intro = document.getElementById('boss-intro');
+  document.getElementById('boss-intro-emoji').textContent = stage.enemy;
+  document.getElementById('boss-intro-sub').textContent = `The ${stage.name} awakens`;
+
+  intro.classList.add('show');
+
+  // Screen shake game area
+  setTimeout(() => document.getElementById('game').classList.add('boss-shake'), 100);
+  setTimeout(() => document.getElementById('game').classList.remove('boss-shake'), 600);
+
+  setTimeout(() => {
+    intro.style.opacity = '0';
+    setTimeout(() => { intro.classList.remove('show'); intro.style.opacity = ''; }, 500);
+    if(cb) cb();
+  }, 3000);
+}
+
+function startBossWarning() {
+  clearInterval(bossWarningInterval);
+  const stage = STAGES[state.stage];
+  if (!stage.isBoss) return;
+  // Flash the border every time boss attacks
+}
+
+function triggerBossWarning() {
+  const w = document.getElementById('boss-warning');
+  w.classList.remove('flash');
+  void w.offsetWidth;
+  w.classList.add('flash');
+}
+
+// ═══════════════════════════════════
+// RENDER
+// ═══════════════════════════════════
+function updateNodeVisuals() {
+  nodeEls.forEach((el, i) => {
+    el.classList.remove('active','used');
+    if(state.disabledNodes.has(i)) {
+      el.classList.add('cursed');
+      return; // don't apply active/used to cursed nodes
+    }
+    el.classList.remove('cursed');
+    if(state.dragPath.includes(i)) {
+      if(state.dragPath[state.dragPath.length-1] === i) el.classList.add('active');
+      else el.classList.add('used');
+    }
+  });
+}
+
+function renderDragLines() {
+  const svg = document.getElementById('wheel-svg');
+  // Remove old drag lines
+  svg.querySelectorAll('.drag-line,.preview-line,.drag-dot').forEach(l=>l.remove());
+
+  if(state.dragPath.length === 0) return;
+
+  // Draw lines between each step
+  for(let i=0; i<state.dragPath.length-1; i++) {
+    const a = nodePositions[state.dragPath[i]];
+    const b = nodePositions[state.dragPath[i+1]];
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',a.cx); line.setAttribute('y1',a.cy);
+    line.setAttribute('x2',b.cx); line.setAttribute('y2',b.cy);
+    line.setAttribute('class','drag-line');
+    svg.appendChild(line);
+  }
+
+  // Preview line to mouse
+  if(state.dragging && state.dragPath.length > 0) {
+    const last = nodePositions[state.dragPath[state.dragPath.length-1]];
+    const pline = document.createElementNS('http://www.w3.org/2000/svg','line');
+    pline.setAttribute('x1',last.cx); pline.setAttribute('y1',last.cy);
+    pline.setAttribute('x2',state.mouseX); pline.setAttribute('y2',state.mouseY);
+    pline.setAttribute('class','preview-line');
+    svg.appendChild(pline);
+  }
+
+  // Dots on each visited node
+  state.dragPath.forEach(idx => {
+    const pos = nodePositions[idx];
+    const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('cx',pos.cx); dot.setAttribute('cy',pos.cy);
+    dot.setAttribute('r','5');
+    dot.setAttribute('fill','var(--cyan)');
+    dot.setAttribute('class','drag-dot');
+    dot.setAttribute('opacity','0.8');
+    svg.appendChild(dot);
+  });
+}
+
+function clearDrag(resetVisuals=true) {
+  state.dragPath = [];
+  state.dragging = false;
+  if(resetVisuals) {
+    updateNodeVisuals();
+    document.getElementById('current-word').textContent='';
+    document.getElementById('word-status').textContent='';
+  }
+  renderDragLines();
+}
+
+function shakeWheel() {
+  const wrap = document.getElementById('wheel-wrap');
+  wrap.style.transition='transform 0.08s';
+  wrap.style.transform='translateX(-8px)';
+  setTimeout(()=>{ wrap.style.transform='translateX(7px)'; },80);
+  setTimeout(()=>{ wrap.style.transform='translateX(-5px)'; },160);
+  setTimeout(()=>{ wrap.style.transform='translateX(0)'; },240);
+}
+
+// ═══════════════════════════════════
+// MODAL / TOAST
+// ═══════════════════════════════════
+function showModal() { document.getElementById('modal').classList.add('show'); }
+function hideModal() { document.getElementById('modal').classList.remove('show'); }
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ═══════════════════════════════════
+// PAUSE
+// ═══════════════════════════════════
+let isPaused = false;
+let pausedAtkTimer = null;
+
+function togglePause() {
+  if (state.enemyHP <= 0 || state.playerHP <= 0) return; // don't pause on dead
+  isPaused = !isPaused;
+  const overlay = document.getElementById('pause-overlay');
+  const btn = document.getElementById('pause-btn');
+
+  if (isPaused) {
+    // Freeze enemy attack timer
+    clearInterval(state.atkTimer);
+    state.canInput = false;
+    overlay.classList.add('show');
+    btn.textContent = '▶';
+    btn.title = 'Resume';
+    // Update pause stats
+    document.getElementById('pause-score').textContent = state.score;
+    const stage = STAGES[state.stage];
+    document.getElementById('pause-stage').textContent = stage.isBoss ? '👑' : state.stage + 1;
+    document.getElementById('pause-hp').textContent = state.playerHP;
+  } else {
+    overlay.classList.remove('show');
+    btn.textContent = '⏸';
+    btn.title = 'Pause';
+    state.canInput = true;
+    // Resume enemy attacks
+    startEnemyAttack();
+  }
+}
+
+function pauseRestart() {
+  isPaused = false;
+  document.getElementById('pause-overlay').classList.remove('show');
+  document.getElementById('pause-btn').textContent = '⏸';
+  restartGame();
+}
+
+function pauseQuit() {
+  isPaused = false;
+  clearInterval(state.atkTimer);
+  clearInterval(bossWarningInterval);
+  document.getElementById('pause-overlay').classList.remove('show');
+  document.getElementById('pause-btn').textContent = '⏸';
+  hideModal();
+  goToHome();
+}
+
+// ═══════════════════════════════════
+// SMART LETTER GENERATOR
+// ═══════════════════════════════════
+
+// High-value letter pools: grouped by word-richness
+const VOWELS = ['A','E','I','O','U'];
+const COMMON_CONS = ['R','S','T','L','N','D','C','M','P','H','B','F','G','W','Y','K'];
+const RARE_CONS   = ['V','J','X','Q','Z'];
+
+function countWordsFromLetters(letters) {
+  // Count how many valid words can be formed using only these letters (any order, any subset)
+  const letterSet = letters.map(l => l.toUpperCase());
+  let count = 0;
+  VALID_WORDS.forEach(word => {
+    if (word.length < 2 || word.length > letters.length) return;
+    // Check each letter in word can be covered by available letters
+    const pool = [...letterSet];
+    let ok = true;
+    for (const ch of word) {
+      const idx = pool.indexOf(ch);
+      if (idx === -1) { ok = false; break; }
+      pool.splice(idx, 1);
+    }
+    if (ok) count++;
+  });
+  return count;
+}
+
+function pickBestLetters(size, tries = 60) {
+  let bestLetters = null;
+  let bestCount = 0;
+
+  for (let t = 0; t < tries; t++) {
+    // Always include 1-2 vowels for 4-letter, 2 vowels for 5-letter
+    const vowelCount = size === 4 ? (Math.random() < 0.5 ? 1 : 2) : 2;
+    const consCount = size - vowelCount;
+
+    // Shuffle and pick
+    const shuffledVowels = [...VOWELS].sort(() => Math.random() - 0.5);
+    const shuffledCons   = [...COMMON_CONS].sort(() => Math.random() - 0.5);
+
+    const picked = [
+      ...shuffledVowels.slice(0, vowelCount),
+      ...shuffledCons.slice(0, consCount),
+    ];
+
+    // Shuffle the final set
+    picked.sort(() => Math.random() - 0.5);
+
+    const count = countWordsFromLetters(picked);
+    if (count > bestCount) {
+      bestCount = count;
+      bestLetters = picked;
+    }
+  }
+
+  return bestLetters || ['S','T','A','R'];
+}
+
+function generateStageLetters() {
+  STAGES.forEach((stage, i) => {
+    const size = stage.letters.length; // preserve 4 vs 5 per stage
+    stage.letters = pickBestLetters(size);
+  });
+  console.log('Generated letters:', STAGES.map(s => s.letters.join('')).join(' | '));
+}
+
+// ═══════════════════════════════════
+// SHUFFLE LETTERS
+// ═══════════════════════════════════
+let shuffleCooldown = false;
+let shuffleCooldownEnd = 0;
+
+function shuffleLetters() {
+  if (!state.canInput || shuffleCooldown || isPaused) return;
+  if (!wordsReady) { showToast('⏳ Dictionary still loading…'); return; }
+
+  shuffleCooldown = true;
+  const btn = document.getElementById('shuffle-btn');
+  btn.classList.add('spinning', 'disabled');
+  setTimeout(() => btn.classList.remove('spinning'), 600);
+
+  // Clear any current drag
+  clearDrag();
+
+  // ── Shuffle penalty: costs 10 HP ──
+  const SHUFFLE_COST = 10;
+  state.playerHP = Math.max(0, state.playerHP - SHUFFLE_COST);
+  const hpFill = document.getElementById('player-hp-fill');
+  hpFill.style.width = state.playerHP + '%';
+  if (state.playerHP <= 25) {
+    hpFill.style.background = 'linear-gradient(90deg, #CC0000, #FF2222)';
+    hpFill.style.boxShadow  = '0 0 14px #FF0000';
+  } else if (state.playerHP <= 55) {
+    hpFill.style.background = 'linear-gradient(90deg, #FF6600, #FFD166)';
+    hpFill.style.boxShadow  = '0 0 8px #FF8800';
+  }
+  // Flash + damage number
+  const scene = document.getElementById('scene');
+  const playerRect = document.getElementById('player-sprite').getBoundingClientRect();
+  const sceneRect  = scene.getBoundingClientRect();
+  const dnum = document.createElement('div');
+  dnum.className = 'dmg-num';
+  dnum.textContent = `-${SHUFFLE_COST}`;
+  dnum.style.color = '#FF9900';
+  dnum.style.fontSize = '22px';
+  dnum.style.left = (playerRect.left - sceneRect.left + 5) + 'px';
+  dnum.style.top  = (playerRect.top  - sceneRect.top) + 'px';
+  scene.appendChild(dnum);
+  setTimeout(() => dnum.remove(), 950);
+
+  if (state.playerHP <= 0) {
+    setTimeout(onPlayerDead, 300);
+    return;
+  }
+
+  const stage = STAGES[state.stage];
+
+  // Animate nodes out
+  nodeEls.forEach((el, i) => {
+    el.style.animationDelay = (i * 0.04) + 's';
+    el.classList.add('node-shuffle-out');
+  });
+
+  setTimeout(() => {
+    // Pick new best letters (same count as current stage)
+    stage.letters = pickBestLetters(stage.letters.length);
+
+    // Re-layout with new letters
+    layoutNodes();
+
+    // Animate nodes in with stagger
+    nodeEls.forEach((el, i) => {
+      el.style.opacity = '0';
+      el.style.animationDelay = (i * 0.06) + 's';
+      el.classList.add('node-shuffle-in');
+      setTimeout(() => {
+        el.classList.remove('node-shuffle-in');
+        el.style.opacity = '1';
+        el.style.animationDelay = '';
+      }, 350 + i * 60);
+    });
+
+    // Show word count toast
+    const count = countWordsFromLetters(stage.letters);
+    showToast(`✦ ${stage.letters.join(' ')} — ${count} spells`);
+
+    // 10-second cooldown with countdown display
+    const COOLDOWN_MS = 10000;
+    const cdInterval = setInterval(() => {
+      const remaining = Math.ceil((shuffleCooldownEnd - performance.now()) / 1000);
+      if (remaining > 0) {
+        btn.textContent = remaining;
+      } else {
+        clearInterval(cdInterval);
+        shuffleCooldown = false;
+        btn.classList.remove('disabled');
+        btn.innerHTML = '<span id="shuffle-icon">⟳</span>';
+      }
+    }, 200);
+    shuffleCooldownEnd = performance.now() + COOLDOWN_MS;
+
+  }, 280);
+}
+
+// ═══════════════════════════════════
+// LEADERBOARD (localStorage)
+// ═══════════════════════════════════
+const LB_KEY = 'spellweaver_lb_v1';
+const LB_MAX = 10;
+const PROGRESS_KEY = 'spellweaver_progress_v1';
+
+function getMaxStageReached() {
+  try { return parseInt(localStorage.getItem(PROGRESS_KEY) || '0', 10); } catch(e) { return 0; }
+}
+function saveMaxStageReached(s) {
+  try { localStorage.setItem(PROGRESS_KEY, String(s)); } catch(e) {}
+}
+
+function renderStagePips(containerEl) {
+  const max = getMaxStageReached();
+
+  containerEl.innerHTML = '';
+  STAGES.forEach((st, i) => {
+    const unlocked = i <= max;
+    const defeated = i < max; // strictly less = already beaten
+
+    const pip = document.createElement('div');
+    pip.className = 'stage-pip' + (unlocked ? ' unlocked' : ' locked');
+
+    const bossStyle = st.isBoss ? ';border-color:rgba(191,0,255,0.5);background:rgba(191,0,255,0.08)' : '';
+    const defeatedStyle = defeated ? ';border-color:rgba(6,214,160,0.6)' : '';
+    const delays = ['2.1s','2.4s','2.7s','3.0s','3.3s','3.6s','3.9s'];
+    pip.style.cssText = `--d:${delays[i]}${bossStyle}${defeatedStyle};position:relative;`;
+    pip.title = unlocked ? `${defeated ? '✓ Defeated · ' : ''}Stage ${i + 1}: ${st.name}` : '🔒 Locked';
+
+    pip.innerHTML = `<span style="font-size:22px">${st.enemy}</span>`;
+
+    if (defeated) {
+      const check = document.createElement('div');
+      check.style.cssText = `
+        position:absolute; inset:0; border-radius:50%;
+        display:flex; align-items:flex-end; justify-content:flex-end;
+        padding:2px;
+        pointer-events:none;
+      `;
+      check.innerHTML = `<span style="
+        background:#06D6A0; color:#07040F;
+        border-radius:50%; width:16px; height:16px;
+        display:flex; align-items:center; justify-content:center;
+        font-size:10px; font-weight:900;
+        box-shadow: 0 0 8px #06D6A0;
+        line-height:1;
+      ">✓</span>`;
+      pip.appendChild(check);
+    }
+
+    if (unlocked) {
+      pip.onclick = () => jumpToStage(i);
+    }
+    containerEl.appendChild(pip);
+  });
+}
+
+function jumpToStage(stageIndex) {
+  const homeScreen = document.getElementById('home-screen');
+  if (!homeScreen) return;
+  state.stage = stageIndex;
+  state.score = 0;
+  document.getElementById('score-val').textContent = '0';
+  homeScreen.classList.add('hide');
+  setTimeout(() => { homeScreen.remove(); initStage(); }, 650);
+}
+
+function getLeaderboard() {
+  try {
+    return JSON.parse(localStorage.getItem(LB_KEY) || '[]');
+  } catch(e) { return []; }
+}
+
+function saveLeaderboard(entries) {
+  try { localStorage.setItem(LB_KEY, JSON.stringify(entries)); } catch(e) {}
+}
+
+function addEntry(name, score, stage) {
+  const entries = getLeaderboard();
+  const date = new Date().toLocaleDateString('en-US', { month:'short', day:'numeric' });
+  const stageName = STAGES[Math.min(stage, STAGES.length-1)].name;
+  entries.push({ name: name.trim() || 'WIZARD', score, stage: stageName, date });
+  entries.sort((a, b) => b.score - a.score);
+  const trimmed = entries.slice(0, LB_MAX);
+  saveLeaderboard(trimmed);
+  return trimmed;
+}
+
+function renderLeaderboard(highlightName = null) {
+  const entries = getLeaderboard();
+  const list = document.getElementById('lb-list');
+  list.innerHTML = '';
+
+  if (entries.length === 0) {
+    list.innerHTML = '<div class="lb-empty">No scores yet.<br>Play to claim the top spot!</div>';
+    return;
+  }
+
+  const rankLabels = ['🥇','🥈','🥉'];
+  const rankClasses = ['gold','silver','bronze'];
+
+  entries.forEach((e, i) => {
+    const row = document.createElement('div');
+    row.className = 'lb-row';
+    row.style.animationDelay = (i * 0.06) + 's';
+    if (highlightName && e.name === highlightName && e.score === (highlightName._score || e.score)) {
+      row.classList.add('new-entry');
+    }
+
+    const rankEl = i < 3
+      ? `<div class="lb-rank ${rankClasses[i]}">${rankLabels[i]}</div>`
+      : `<div class="lb-rank other">#${i+1}</div>`;
+
+    row.innerHTML = `
+      ${rankEl}
+      <div class="lb-info">
+        <div class="lb-name">${e.name}</div>
+        <div class="lb-meta">${e.stage} · ${e.date}</div>
+      </div>
+      <div class="lb-score">${e.score}</div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function showLeaderboard(highlightName = null) {
+  renderLeaderboard(highlightName);
+  const lb = document.getElementById('leaderboard-screen');
+  if (!lb) return;
+  lb.classList.add('show');
+}
+
+function hideLeaderboard() {
+  const lb = document.getElementById('leaderboard-screen');
+  if (!lb) return;
+  lb.classList.remove('show');
+}
+
+function saveScore() {
+  const input = document.getElementById('player-name-input');
+  const name = input.value.trim() || 'WIZARD';
+  addEntry(name, state.score, state.stage);
+  document.getElementById('name-input-wrap').classList.remove('show');
+  document.getElementById('save-score-btn').textContent = '✓ Saved!';
+  // Show on modal bottom
+  const savedNote = document.createElement('div');
+  savedNote.style.cssText = 'font-size:10px;color:var(--green);letter-spacing:1px;margin-top:4px;';
+  savedNote.textContent = `✦ ${name} added to leaderboard`;
+  document.getElementById('modal-box').appendChild(savedNote);
+  setTimeout(() => savedNote.remove(), 3000);
+}
+
+function promptSaveScore() {
+  document.getElementById('name-input-wrap').classList.add('show');
+  document.getElementById('player-name-input').value = '';
+  document.getElementById('save-score-btn').textContent = '💾 Save Score';
+}
+
+// ═══════════════════════════════════
+// CHARACTER SELECTION
+// ═══════════════════════════════════
+const CHARACTERS = [
+  {
+    id: 'archmage',
+    emoji: '🧙',
+    name: 'ARCHMAGE',
+    classTitle: 'Spell Master',
+    color: '#9B5DE5',
+    glowColor: 'rgba(155,93,229,0.7)',
+    floatDur: '3s',
+    stats: { power: 80, speed: 60, defense: 50, luck: 70 },
+    ability: '✦ Bonus +4 dmg on 5-letter words',
+    description: 'Master of ancient spells. Long words deal extra damage.',
+    onWord: (word, dmg) => word.length >= 5 ? dmg + 4 : dmg,
+  },
+  {
+    id: 'shadow',
+    emoji: '🧝',
+    name: 'SHADOW ELF',
+    classTitle: 'Rogue Mage',
+    color: '#00F5FF',
+    glowColor: 'rgba(0,245,255,0.6)',
+    floatDur: '2.4s',
+    stats: { power: 65, speed: 95, defense: 40, luck: 60 },
+    ability: '⚡ All spells deal +3 dmg (fast & deadly)',
+    description: 'Quick and deadly. Every spell hits a little harder.',
+    onWord: (word, dmg) => dmg + 3,
+  },
+  {
+    id: 'warlock',
+    emoji: '🧟‍♂️',
+    name: 'WARLOCK',
+    classTitle: 'Dark Arts',
+    color: '#FF6BFF',
+    glowColor: 'rgba(255,107,255,0.6)',
+    floatDur: '3.6s',
+    stats: { power: 95, speed: 40, defense: 30, luck: 90 },
+    ability: '🎲 Random dmg ×1–3 (high risk, high reward)',
+    description: 'Deals chaotic damage. Could be massive or minimal.',
+    onWord: (word, dmg) => Math.floor(dmg * (1 + Math.random() * 2)),
+  },
+  {
+    id: 'paladin',
+    emoji: '🧝‍♀️',
+    name: 'PALADIN',
+    classTitle: 'Holy Knight',
+    color: '#FFD166',
+    glowColor: 'rgba(255,209,102,0.6)',
+    floatDur: '4.2s',
+    stats: { power: 60, speed: 50, defense: 95, luck: 50 },
+    ability: '🛡 Short words (2–3 letters) heal +5 HP',
+    description: 'Defensive and steady. Short spells restore health.',
+    onWord: (word, dmg, playerHP) => dmg, // healing handled separately
+    onWordCast: (word) => {
+      if (word.length <= 3) {
+        const cur = state.playerHP;
+        state.playerHP = Math.min(100, cur + 5);
+        document.getElementById('player-hp-fill').style.width = state.playerHP + '%';
+        showToast('🛡 Holy shield! +5 HP');
+      }
+    }
+  },
+];
+
+let selectedCharacter = CHARACTERS[0]; // default
+
+function buildCharacterCards() {
+  const container = document.getElementById('cs-cards');
+  container.innerHTML = '';
+
+  CHARACTERS.forEach((char, i) => {
+    const card = document.createElement('div');
+    card.className = 'cs-card' + (char.id === selectedCharacter.id ? ' selected' : '');
+    card.onclick = () => selectCharacter(char.id);
+
+    const statBar = (label, val, color) => `
+      <div class="cs-stat-row">
+        <span style="min-width:32px">${label}</span>
+        <div class="cs-stat-bar-track">
+          <div class="cs-stat-bar-fill" style="width:${val}%;background:${color}"></div>
+        </div>
+      </div>`;
+
+    card.innerHTML = `
+      <span class="cs-emoji" style="--csd:${char.floatDur};filter:drop-shadow(0 0 16px ${char.glowColor})">${char.emoji}</span>
+      <div class="cs-name" style="color:${char.color}">${char.name}</div>
+      <div class="cs-class">${char.classTitle}</div>
+      <div class="cs-ability">${char.ability}</div>
+    `;
+
+    container.appendChild(card);
+  });
+}
+
+function selectCharacter(id) {
+  selectedCharacter = CHARACTERS.find(c => c.id === id);
+  document.querySelectorAll('.cs-card').forEach((card, i) => {
+    card.classList.toggle('selected', CHARACTERS[i].id === id);
+  });
+  document.getElementById('cs-selected-info').textContent = `✦ ${selectedCharacter.name} selected — ${selectedCharacter.description}`;
+  document.getElementById('cs-confirm-btn').disabled = false;
+}
+
+function showCharacterSelect() {
+  buildCharacterCards();
+  // Pre-select first card
+  selectCharacter(selectedCharacter.id);
+  const screen = document.getElementById('char-select-screen');
+  screen.classList.remove('hide');
+  screen.classList.add('show');
+}
+
+function hideCharacterSelect(cb) {
+  const screen = document.getElementById('char-select-screen');
+  screen.classList.add('hide');
+  screen.classList.remove('show');
+  setTimeout(() => { screen.classList.remove('hide'); if (cb) cb(); }, 450);
+}
+
+function backFromCharSelect() {
+  const screen = document.getElementById('char-select-screen');
+  screen.classList.remove('show');
+  screen.classList.add('hide');
+  setTimeout(() => { screen.classList.remove('hide'); }, 450);
+  // Show home screen again
+  const home = document.getElementById('home-screen');
+  if (home) {
+    home.classList.remove('hide');
+    home.style.opacity = '1';
+    home.style.transform = '';
+    home.style.pointerEvents = 'all';
+  }
+}
+
+function confirmCharacter() {
+  // Apply character emoji to player sprite
+  document.getElementById('player-sprite').textContent = selectedCharacter.emoji;
+  // Hide char select, then start game
+  hideCharacterSelect(() => {
+    const homeScreen = document.getElementById('home-screen');
+    if (homeScreen) homeScreen.remove();
+    initStage();
+  });
+}
+
+// ═══════════════════════════════════
+// BOOT — fetch dictionary then start
+// ═══════════════════════════════════
+window.addEventListener('resize', () => { layoutNodes(); renderDragLines(); });
+
+// Keep updating preview line during drag
+requestAnimationFrame(function loop(){
+  if(state.dragging) renderDragLines();
+  requestAnimationFrame(loop);
+});
+
+async function loadDictionary() {
+  const loaderText = document.getElementById('loader-text');
+  try {
+    loaderText.textContent = 'Summoning word spirits…';
+    const res = await fetch('https://cdn.jsdelivr.net/npm/an-array-of-english-words@2.0.0/index.json');
+    if (!res.ok) throw new Error('Network response not ok');
+    const allWords = await res.json();
+    loaderText.textContent = 'Binding the lexicon…';
+    // Keep words 2–5 letters (Phoenix stage has 5 nodes)
+    // and contain only alphabet characters
+    allWords.forEach(w => {
+      if (w.length >= 2 && w.length <= 5 && /^[a-zA-Z]+$/.test(w)) {
+        VALID_WORDS.add(w.toUpperCase());
+      }
+    });
+    wordsReady = true;
+    // Generate rich letter sets for each stage now that dictionary is loaded
+    generateStageLetters();
+    loaderText.textContent = `${VALID_WORDS.size.toLocaleString()} spells loaded ✦`;
+  } catch(err) {
+    // Fallback: small built-in set so the game still works
+    console.warn('Dictionary load failed, using fallback:', err);
+    const fallback = ["FIRE","FIFE","IRE","FIR","RIF","BONE","BOON","EON","OBE","CLAW","LAW","CAW","ALA","SNOW","SOW","NOW","OWN","BLAZE","ALE","LAB","ZAP","DEAD","ADD","DAD","ADE"];
+    fallback.forEach(w => VALID_WORDS.add(w.toUpperCase()));
+    wordsReady = true;
+    loaderText.textContent = 'Offline mode — limited spells';
+  }
+
+  // Fade out loader
+  await new Promise(r => setTimeout(r, 600));
+  const loader = document.getElementById('loader');
+  loader.style.opacity = '0';
+  loader.style.pointerEvents = 'none';
+  setTimeout(() => loader.remove(), 700);
+  // initStage is now called by startGame() after home screen
+}
+
+// Show home screen, load dictionary in background
+function modalGoHome() {
+  hideModal();
+  goToHome();
+}
+
+function goToHome() {
+  // Stop all game activity
+  clearInterval(state.atkTimer);
+  clearInterval(bossWarningInterval);
+  state.canInput = false;
+  // Hide char select if visible
+  const cs = document.getElementById('char-select-screen');
+  if (cs) { cs.classList.remove('show'); cs.classList.remove('hide'); }
+  state.dragPath = [];
+  state.dragging = false;
+
+  // Reset visuals
+  document.getElementById('boss-warning').classList.remove('flash');
+  const modal = document.getElementById('modal');
+  if (modal) modal.classList.remove('show');
+  const pauseOv = document.getElementById('pause-overlay');
+  if (pauseOv) pauseOv.classList.remove('show');
+  document.getElementById('name-input-wrap').classList.remove('show');
+
+  // Show or recreate home screen
+  let home = document.getElementById('home-screen');
+  if (home) {
+    // Restore from hidden state
+    home.classList.remove('hide');
+    home.style.opacity = '1';
+    home.style.transform = '';
+    home.style.pointerEvents = 'all';
+    home.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+    renderStagePips(home.querySelector('#stage-preview'));
+  } else {
+    // Re-create home screen
+    home = document.createElement('div');
+    home.id = 'home-screen';
+    home.innerHTML = `
+      <div class="home-orb" style="width:200px;height:200px;background:rgba(155,93,229,0.2);top:10%;left:-10%;--d:5s;--tx:20px;--ty:15px;"></div>
+      <div class="home-orb" style="width:160px;height:160px;background:rgba(0,245,255,0.1);top:20%;right:-5%;--d:7s;--tx:-15px;--ty:20px;"></div>
+      <div class="home-orb" style="width:120px;height:120px;background:rgba(255,107,255,0.12);bottom:30%;left:5%;--d:6s;--tx:10px;--ty:-10px;"></div>
+      <div id="home-logo-wrap">
+        <div id="home-emblem">🔮</div>
+        <div id="home-title">SPELL WEAVER</div>
+        <div id="home-subtitle">✦ Word Battle RPG ✦</div>
+      </div>
+      <div class="rune-divider">⬡ STAGES ⬡</div>
+      <div id="stage-preview"></div>
+      <div id="home-hint">
+        Drag between letters to form words<br>
+        Cast spells to defeat your enemies<br>
+        ⚠ Shuffling costs 10 HP
+      </div>
+      <button id="play-btn" onclick="startGame()">▶ BEGIN QUEST</button>
+      <button id="home-lb-btn" onclick="showLeaderboard()">🏆 Leaderboard</button>
+      <div id="home-version">v1.0 · SPELL WEAVER</div>
+    `;
+    document.getElementById('phone-shell').insertBefore(home, document.getElementById('game'));
+    renderStagePips(home.querySelector('#stage-preview'));
+  }
+}
+
+async function startGame() {
+  const homeScreen = document.getElementById('home-screen');
+  const playBtn = document.getElementById('play-btn');
+
+  // If dictionary not loaded yet, show loading state on button
+  if (!wordsReady) {
+    playBtn.textContent = '⏳ Loading…';
+    playBtn.style.pointerEvents = 'none';
+    // Wait for dictionary to finish
+    await new Promise(resolve => {
+      const check = setInterval(() => {
+        if (wordsReady) { clearInterval(check); resolve(); }
+      }, 200);
+    });
+  }
+
+  // Reset game state
+  state.stage = 0;
+  state.score = 0;
+  document.getElementById('score-val').textContent = '0';
+
+  // Fade out home screen and show character selection
+  homeScreen.classList.add('hide');
+  setTimeout(() => {
+    showCharacterSelect();
+  }, 400);
+}
+
+// Load dictionary immediately on page load (in background)
+loadDictionary().then(() => {
+  const preview = document.getElementById('stage-preview');
+  if (preview) renderStagePips(preview);
+});
+</script>
+</div><!-- /phone-shell -->
+</body>
+</html>
